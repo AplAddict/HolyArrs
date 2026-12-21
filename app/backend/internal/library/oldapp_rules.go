@@ -146,6 +146,11 @@ func OldProfileRules(p OldProfile) (mediafiles.PickRulesBody, []string) {
 		}
 		keepProfileOrder(body.Steps, steps)
 		body.GoodEnoughAt = good
+		if cutoffStepShared(p.Qualities, p.CutoffQualities, good) {
+			// A file on this step may be a quality ranked above the cutoff,
+			// which the old apps never list as below it, so no score is asked.
+			g = body.MinPoints
+		}
 		if !p.UpgradeAllowed {
 			// It never replaced a file: the first copy is good enough.
 			for _, s := range body.Steps {
@@ -282,6 +287,23 @@ func profileSteps(qualities, cutoff []string) (steps []string, good string) {
 	return steps, good
 }
 
+// cutoffStepShared says the cutoff is the lowest allowed quality on its step
+// and an allowed quality ranked above it lands there too (WEB-DL 2160p over
+// HDTV-2160p: the ladder has no 2160p TV step). The step cannot tell them
+// apart, and the old apps count the higher one as past the cutoff whatever its
+// score. With a lower quality on the step as well, a file there is as likely
+// below the cutoff as past it, so the score is left to decide.
+func cutoffStepShared(qualities, cutoff []string, step string) bool {
+	first, last := len(qualities), -1
+	for _, q := range cutoff {
+		if i := slices.Index(qualities, q); i >= 0 {
+			first, last = min(first, i), max(last, i)
+		}
+	}
+	onStep := func(q string) bool { return QualityStep(q) == step }
+	return last >= 0 && slices.ContainsFunc(qualities[last+1:], onStep) && !slices.ContainsFunc(qualities[:first], onStep)
+}
+
 // QualityStep maps an old app's quality name ("WEBDL-1080p", "Bluray-2160p
 // Remux", "HDTV-720p", "DVD") to a ladder step; "" when none fits.
 func QualityStep(name string) string {
@@ -298,7 +320,9 @@ func QualityStep(name string) string {
 	switch {
 	case has("2160", "4k", "uhd"):
 		band = "2160p"
-	case has("1080"):
+	case has("1080", "raw-hd", "rawhd"):
+		// Raw-HD carries no size in its name; it is 1080i, as release names
+		// of it parse.
 		band = "1080p"
 	case has("720"):
 		band = "720p"
