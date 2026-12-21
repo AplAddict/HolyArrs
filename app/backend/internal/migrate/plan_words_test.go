@@ -80,3 +80,25 @@ func TestPlanReleaseWordsScopedStayBehind(t *testing.T) {
 		}
 	}
 }
+
+// A word written as a pattern with a flag group and no slashes is kept
+// whole and read as a pattern, not cut short or matched as text.
+func TestPlanReleaseWordsFlagGroupIsAPattern(t *testing.T) {
+	term := `(?i)\b(?:ai[ ._-]?upscale|ai[ ._-]?enhanced?|upscaled|4320p|the[ ._-]?upscaler|re-?graded?|uprez|aius|guyzo|br-guyzo)\b`
+	specs, ok := wordSpecs([]any{term})
+	if !ok || len(specs) != 1 || specs[0].Value != term {
+		t.Fatalf("specs %+v ok %v", specs, ok)
+	}
+	re, err := mediafiles.CompileSpecPattern(specs[0].Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad, _ := re.MatchString("Blade Trinity (2004) BluRay 2160p AI Upscale DTS-HD x265-ZAX")
+	clean, _ := re.MatchString("Blade.Trinity.2004.1080p.BluRay.x265-ZAX")
+	if !bad || clean {
+		t.Errorf("pattern %q does not tell an AI upscale from a clean release", specs[0].Value)
+	}
+	if got := words([]any{term}); len(got) != 1 || got[0] != any(term) {
+		t.Errorf("words clipped the term: %v", got)
+	}
+}

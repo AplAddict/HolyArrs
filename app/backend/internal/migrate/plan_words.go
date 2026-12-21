@@ -12,7 +12,7 @@ import (
 // Release profiles of Sonarr (and the release words of older Radarr) hold
 // two word lists: a release must contain one of the required words and
 // none of the ignored ones. A word is plain text matched anywhere in the
-// name, or a /pattern/. They come over as traits on the imported Pick
+// name, or a /pattern/ (or one that opens with a (?flag) group). They come over as traits on the imported Pick
 // rules: the required list one Must have trait, the ignored list one
 // Never trait. A profile tied to tags or to one indexer applies to some
 // titles or some searches only, which Pick rules cannot say, so it stays
@@ -39,6 +39,10 @@ func wordSpecs(v any) (specs []mediafiles.OwnSpec, ok bool) {
 		pattern := regexp.QuoteMeta(w)
 		if p, isPattern := mediafiles.TermPattern(w); isPattern {
 			pattern = p
+		} else if strings.HasPrefix(w, "(?") {
+			// A word that opens with a regular expression group, like the
+			// (?i) flag, was written as a pattern even without slashes.
+			pattern = w
 		}
 		if _, err := mediafiles.CompileSpecPattern(pattern); err != nil {
 			return nil, false

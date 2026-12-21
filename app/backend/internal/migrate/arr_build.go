@@ -488,7 +488,7 @@ func words(v any) []any {
 	}
 	out := []any{}
 	for _, w := range raw {
-		if w = clip(w, 100); w != "" && len(out) < 100 {
+		if w = clip(w, 1000); w != "" && len(out) < 100 {
 			out = append(out, w)
 		}
 	}
