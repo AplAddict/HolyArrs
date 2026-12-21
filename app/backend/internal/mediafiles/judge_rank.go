@@ -266,10 +266,26 @@ func reachesGoodEnough(releaseName, group string, t Title, rules PickRulesBody) 
 	withTitle(&p, t)
 	withGroup(&p, group)
 	idx := rankStep(rules, stepIndex(rules, StepFor(p)))
-	if idx < 0 || idx < stepIndex(rules, rules.GoodEnoughAt) {
+	if idx < 0 {
 		return false
 	}
-	return rules.GoodEnoughPoints == nil || sumPoints(p, rules) >= *rules.GoodEnoughPoints
+	return goodEnoughReached(rules, idx, sumPoints(p, rules))
+}
+
+// goodEnoughReached says a file at step idx with these points is good
+// enough. It needs the Good enough step and, when set, the points. The
+// old apps read their cutoff score only for a file of exactly the cutoff
+// quality, so for an imported or arr API profile a file above that step
+// is good enough whatever its points.
+func goodEnoughReached(rules PickRulesBody, idx, points int) bool {
+	at := stepIndex(rules, rules.GoodEnoughAt)
+	if idx < at {
+		return false
+	}
+	if rules.GoodEnoughPoints == nil || rules.Synced.OldApp() && idx > at {
+		return true
+	}
+	return points >= *rules.GoodEnoughPoints
 }
 
 // CurrentOf describes a File already in the Library from its release name,
