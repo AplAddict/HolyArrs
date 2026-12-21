@@ -18,6 +18,7 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
@@ -296,6 +297,9 @@ func (r *run) title(it Item) (string, string) {
 			res = []library.AdoptResult{{TitleID: id}}
 		}
 	}
+	if err != nil && t.Kind == "movie" && errors.Is(err, metadata.ErrNotFound) {
+		return r.goneMovie(it, t)
+	}
 	if err != nil {
 		return ResFailed, err.Error()
 	}
@@ -434,9 +438,9 @@ func (r *run) addNoFiles(lfID int64, t *TitlePlan, seasonsDiffer bool) (int64, e
 			return 0, errors.New("no metadata source")
 		}
 		tmdb := strings.TrimPrefix(t.ID, "tmdb:")
-		m, err := r.m.Library.Metadata.Movie(r.ctx, "tmdb:"+tmdb)
+		m, err := r.movieRecord(t, tmdb)
 		if err != nil {
-			return 0, fmt.Errorf("TMDB %s: %w", tmdb, err)
+			return 0, err
 		}
 		id, _, err := r.m.Library.Add(r.ctx, m, library.AddOptions{MoreVersions: more, LibraryFolderID: lfID, WhyAdded: "import",
 			ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays, Adopt: &library.Adoption{FolderName: t.Folder}}, r.by)
