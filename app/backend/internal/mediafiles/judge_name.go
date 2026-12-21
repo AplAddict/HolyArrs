@@ -168,13 +168,15 @@ func OwnedReachesGoodEnoughFor(name string, mediaInfo map[string]any, t Title, r
 func ownedReachesGoodEnough(name string, mediaInfo map[string]any, group string, t Title, rules PickRulesBody) bool {
 	judge := JudgeName(name, mediaInfo)
 	audio := FileLanguages(mediaInfo, nil)
-	if reachesGoodEnough(judge, group, audio, t, rules) {
+	subs := FileSubtitles(mediaInfo)
+	if reachesGoodEnough(judge, group, audio, subs, t, rules) {
 		return true
 	}
 	p := releasename.Parse(judge, hintsFor(rules))
 	p.AudioLanguages = audio
+	p.SubtitleLanguages = subs
 	withTitle(&p, t)
-	if !meetsLanguage(p, rules) {
+	if !meetsLanguage(p, rules) || !meetsMustHave(p, rules) {
 		return false
 	}
 	if p.Music != nil || p.Source.Value != "" || p.Resolution.Value == 0 {

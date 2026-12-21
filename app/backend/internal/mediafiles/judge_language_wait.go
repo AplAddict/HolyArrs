@@ -38,8 +38,11 @@ func (v *Verdict) languageWait(rel ReleaseFacts, rules PickRulesBody, set SlotSe
 }
 
 // meetsLanguage reports whether a file satisfies the rules' wanted language
-// requirement. When no language is wanted or the file's language is unknown,
-// it counts as satisfied.
+// requirement. When no language is wanted or no language can be told, it
+// counts as satisfied. A file with no audio facts and no language word in its
+// name is read as being in its title's original language (languagesOf), so
+// it misses a wanted language until it is probed when that original
+// language is another one.
 func meetsLanguage(p releasename.Result, rules PickRulesBody) bool {
 	want := rules.Language.Wanted
 	if len(want) == 0 {
@@ -58,6 +61,29 @@ func meetsLanguage(p releasename.Result, rules PickRulesBody) bool {
 		}
 	}
 	return false
+}
+
+// meetsMustHave reports whether a library file holds the Must-have traits
+// that read its subtitle languages. A Release is only checked for them in
+// the search once its subtitles are known, which is never, so the file
+// decides after import: one with no known English subtitles is not good
+// enough, and a Release replaces it for them only when it lists them.
+// Other Must-have traits are checked on the Release's name, which a file
+// was already chosen by, so they never hold a file back here.
+func meetsMustHave(p releasename.Result, rules PickRulesBody) bool {
+	for _, trait := range rules.MustHave {
+		if !readsSubtitles(trait) {
+			continue
+		}
+		if hit, known, _ := traitMatchesKnown(trait, p); !known || !hit {
+			return false
+		}
+	}
+	return true
+}
+
+func mustHaveUpgrade(rel releasename.Result, rules PickRulesBody, cur *Current) bool {
+	return cur != nil && cur.parse != nil && !meetsMustHave(*cur.parse, rules) && meetsMustHave(rel, rules)
 }
 
 // languageUpgrade says whether a Release replaces a current file that lacks

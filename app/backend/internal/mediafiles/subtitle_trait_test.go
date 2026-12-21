@@ -19,6 +19,7 @@ func subtitleRules(t *testing.T) PickRulesBody {
 	}}})
 	t.Cleanup(func() { SetOwnTraits(nil) })
 	rules := GoodEveryday()
+	rules.Language = LanguageRule{Wanted: []string{"ja"}, OriginalOK: false}
 	rules.Traits = []TraitPoints{{Trait: OwnTraitKey(1), Points: 100}}
 	return rules
 }
@@ -130,6 +131,54 @@ func TestCheckOwnSpecsSubtitle(t *testing.T) {
 		if _, err := CheckOwnSpecs([]OwnSpec{{Kind: "subtitle", Value: bad}}); err == nil {
 			t.Errorf("subtitle %q accepted", bad)
 		}
+	}
+}
+
+func TestSubtitleMustHaveUnknownDuringSearch(t *testing.T) {
+	rules := subtitleRules(t)
+	rules.MustHave = []string{OwnTraitKey(1)}
+	rel := release(row{Name: "The.Lantern.Keepers.2021.JAPANESE.1080p.WEB-DL.H264-GRP"})
+	v := Judge(rel, setFor(t, rel, nil), rules)
+	if slices.Contains(codes(v, "fail"), "hard.must_have:"+OwnTraitKey(1)) {
+		t.Fatalf("unknown release subtitles rejected the candidate: %s", dump(v))
+	}
+
+	rel.Parse.SubtitleLanguages = []string{}
+	v = Judge(rel, setFor(t, rel, nil), rules)
+	if !slices.Contains(codes(v, "fail"), "hard.must_have:"+OwnTraitKey(1)) {
+		t.Fatalf("release known to have no subtitles passed must-have: %s", dump(v))
+	}
+}
+
+func TestSubtitleMustHaveControlsOwnedGoodEnough(t *testing.T) {
+	rules := subtitleRules(t)
+	rules.MustHave = []string{OwnTraitKey(1)}
+	name := "The.Lantern.Keepers.2021.JAPANESE.1080p.WEB-DL.H264-GRP"
+	base := map[string]any{"audio_languages": []any{"ja"}}
+	if OwnedReachesGoodEnoughFor(name, base, Title{Kind: "show"}, rules) {
+		t.Fatal("Japanese file without known English subtitles is good enough")
+	}
+	base["subtitle_languages"] = []any{}
+	if OwnedReachesGoodEnoughFor(name, base, Title{Kind: "show"}, rules) {
+		t.Fatal("Japanese file known to have no English subtitles is good enough")
+	}
+	base["subtitle_languages"] = []any{"en"}
+	if !OwnedReachesGoodEnoughFor(name, base, Title{Kind: "show"}, rules) {
+		t.Fatal("Japanese file with English subtitles is not good enough")
+	}
+}
+
+func TestSubtitleKnownCandidateUpgradesMissingFile(t *testing.T) {
+	rules := subtitleRules(t)
+	rules.MustHave = []string{OwnTraitKey(1)}
+	curFile := File{MediaInfo: map[string]any{"subtitle_languages": []any{}}}
+	name := "The.Lantern.Keepers.2021.JAPANESE.1080p.WEB-DL.H264-GRP"
+	cur := CurrentOfOwnedFile(curFile, name, []string{"ja"}, Title{}, rules)
+	rel := release(row{Name: "The.Lantern.Keepers.2021.JAPANESE.1080p.WEB-DL.H264-OTHER"})
+	rel.Parse.SubtitleLanguages = []string{"en"}
+	v := Judge(rel, setFor(t, rel, &cur), rules)
+	if slices.Contains(codes(v, "fail"), "better.good_enough_already") || !slices.Contains(codes(v, "pass"), "better.must_have") {
+		t.Fatalf("known-good subtitle candidate did not replace missing subtitles: %s", dump(v))
 	}
 }
 

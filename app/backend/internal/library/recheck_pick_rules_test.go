@@ -183,4 +183,20 @@ func TestSavingPickRulesRechecksLanguage(t *testing.T) {
 	if !fp.GoodEnough || !fp.MeetsLanguage {
 		t.Fatalf("SlotPoints = %+v, want GoodEnough=true MeetsLanguage=true", fp)
 	}
+
+	trait := mediafiles.OwnTrait{Name: "English subtitles", Match: "specs", Specs: []mediafiles.OwnSpec{
+		{Name: "English subtitles", Kind: "subtitle", Value: "en", Required: true},
+	}}
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := database.Insert(tx, "own_traits", &trait, domain.System)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	mediafiles.SetOwnTraits([]mediafiles.OwnTrait{trait})
+	t.Cleanup(func() { mediafiles.SetOwnTraits(nil) })
+	needSubs := mediafiles.GoodEveryday()
+	needSubs.MustHave = []string{mediafiles.OwnTraitKey(trait.ID)}
+	save(needSubs)
+	waitSlot(mediafiles.SlotBetterWanted, false)
 }

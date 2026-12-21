@@ -238,8 +238,10 @@ func releaseType(p releasename.Result) string {
 	return "single"
 }
 
-func (s ownSpec) test(trait string, p releasename.Result) bool {
-	var hit bool
+// testKnown reports the result of one test and whether the facts needed to
+// decide it are available. Release subtitle tracks are normally unknown.
+func (s ownSpec) testKnown(trait string, p releasename.Result) (hit, known bool) {
+	known = true
 	switch s.Kind {
 	case "name":
 		hit = s.match(trait, p.Original)
@@ -254,15 +256,12 @@ func (s ownSpec) test(trait string, p releasename.Result) bool {
 			hit = s.match(trait, text)
 		}
 	case "language":
-		var known bool
-		if hit, known = s.language(p); !known {
-			return false // no language list never fits, negated or not
+		var langKnown bool
+		if hit, langKnown = s.language(p); !langKnown {
+			return false, true // no language list never fits, negated or not
 		}
 	case "subtitle":
-		var known bool
-		if hit, known = s.subtitle(p); !known {
-			return false // no subtitle list never fits, negated or not
-		}
+		hit, known = s.subtitle(p)
 	case "release_type":
 		hit = releaseType(p) == s.Value
 	case "year":
@@ -279,7 +278,52 @@ func (s ownSpec) test(trait string, p releasename.Result) bool {
 	case "size":
 		hit = s.size.fits(p.Size)
 	}
-	return hit != s.Negate
+	if !known {
+		return false, false
+	}
+	return hit != s.Negate, true
+}
+
+func (s ownSpec) test(trait string, p releasename.Result) bool {
+	hit, _ := s.testKnown(trait, p)
+	return hit
+}
+
+// formatMatchesKnown runs a synced trait's tests and distinguishes a known
+// miss from facts a search result cannot provide. Unknown is non-matching for
+// points and Keep, but a Must-have search check may defer it until import.
+func formatMatchesKnown(name string, specs []ownSpec, p releasename.Result) (hit, known bool, why string) {
+	type kindState struct {
+		hit             bool
+		unknown         bool
+		requiredUnknown bool
+	}
+	kinds := map[string]kindState{}
+	for _, s := range specs {
+		ok, testKnown := s.testKnown(name, p)
+		state := kinds[s.Kind]
+		state.hit = state.hit || ok
+		state.unknown = state.unknown || !testKnown
+		state.requiredUnknown = state.requiredUnknown || s.Required && !testKnown
+		kinds[s.Kind] = state
+		if s.Required && testKnown && !ok {
+			return false, true, name + ": " + s.Name + " does not fit"
+		}
+	}
+	unknown := false
+	for kind, state := range kinds {
+		if state.requiredUnknown || !state.hit && state.unknown {
+			unknown = true
+			continue
+		}
+		if !state.hit {
+			return false, true, name + ": no " + kind + " test fits"
+		}
+	}
+	if unknown {
+		return false, false, name + ": subtitle languages are not known"
+	}
+	return true, true, name + ": fits"
 }
 
 // formatMatches runs a synced trait's tests: a kind passes when no
@@ -287,18 +331,6 @@ func (s ownSpec) test(trait string, p releasename.Result) bool {
 // required test that passes carries its kind). A trait with no tests fits
 // everything.
 func formatMatches(name string, specs []ownSpec, p releasename.Result) (bool, string) {
-	kinds := map[string]bool{}
-	for _, s := range specs {
-		ok := s.test(name, p)
-		if s.Required && !ok {
-			return false, name + ": " + s.Name + " does not fit"
-		}
-		kinds[s.Kind] = kinds[s.Kind] || ok
-	}
-	for kind, hit := range kinds {
-		if !hit {
-			return false, name + ": no " + kind + " test fits"
-		}
-	}
-	return true, name + ": fits"
+	hit, _, why := formatMatchesKnown(name, specs, p)
+	return hit, why
 }
