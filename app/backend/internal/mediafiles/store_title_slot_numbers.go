@@ -3,6 +3,7 @@ package mediafiles
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
@@ -13,14 +14,28 @@ type NumberedSlot struct {
 	ID       int64
 	Season   int
 	Episode  int
-	Absolute int    // anime running number, 0 when unknown
-	AirDate  string // YYYY-MM-DD, empty when unknown
+	Absolute int            // anime running number, 0 when unknown
+	AirDate  string         // YYYY-MM-DD, empty when unknown
+	Aliases  []EpisodeAlias // alternate provider numbers
+}
+
+// MatchesEpisode says whether a canonical or alternate number names this Slot.
+func (n NumberedSlot) MatchesEpisode(season, episode int) bool {
+	if n.Season == season && n.Episode == episode {
+		return true
+	}
+	for _, a := range n.Aliases {
+		if a.Season == season && a.Episode == episode {
+			return true
+		}
+	}
+	return false
 }
 
 // TitleSlotNumbers lists every Slot of a title that is not removed.
 func TitleSlotNumbers(ctx context.Context, q database.Lister, titleID int64) ([]NumberedSlot, error) {
 	rows, err := q.QueryContext(ctx, `SELECT s.id, COALESCE(json_extract(i.numbers, '$.season'), 0), COALESCE(json_extract(i.numbers, '$.episode'), 0),
-		COALESCE(json_extract(i.numbers, '$.absolute'), 0), COALESCE(substr(i.air_date, 1, 10), '')
+		COALESCE(json_extract(i.numbers, '$.absolute'), 0), COALESCE(substr(i.air_date, 1, 10), ''), COALESCE(json_extract(i.numbers, '$.aliases'), '[]')
 		FROM slots s JOIN items i ON i.id = s.item_id WHERE i.title_id = ? AND s.state != 'removed' ORDER BY s.id`, titleID)
 	if err != nil {
 		return nil, err
@@ -30,7 +45,11 @@ func TitleSlotNumbers(ctx context.Context, q database.Lister, titleID int64) ([]
 	for rows.Next() {
 		var n NumberedSlot
 		var se, ep, ab sql.NullInt64
-		if err := rows.Scan(&n.ID, &se, &ep, &ab, &n.AirDate); err != nil {
+		var aliases string
+		if err := rows.Scan(&n.ID, &se, &ep, &ab, &n.AirDate, &aliases); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(aliases), &n.Aliases); err != nil {
 			return nil, err
 		}
 		n.Season, n.Episode, n.Absolute = int(se.Int64), int(ep.Int64), int(ab.Int64)

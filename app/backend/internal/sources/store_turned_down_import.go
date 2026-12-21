@@ -117,7 +117,7 @@ func matchNamedSlots(name string, exact []EpisodeNumber, all []mediafiles.Number
 	var out []int64
 	if len(exact) > 0 {
 		for _, sl := range all {
-			if slices.Contains(exact, EpisodeNumber{Season: sl.Season, Episode: sl.Episode}) {
+			if slices.ContainsFunc(exact, func(e EpisodeNumber) bool { return sl.MatchesEpisode(e.Season, e.Episode) }) {
 				out = append(out, sl.ID)
 			}
 		}

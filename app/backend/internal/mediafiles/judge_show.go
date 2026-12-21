@@ -61,6 +61,8 @@ type EpisodeRef struct {
 	// when that differs (an anime part TMDB keeps inside one season); 0: none.
 	AltSeason  int
 	AltEpisode int
+	// Aliases are additional provider numbers for this canonical episode.
+	Aliases []EpisodeAlias
 	// Name is the episode's name from the details source; "" when unknown.
 	// A single-episode Release whose name is exactly another episode's goes
 	// to that one (see byName).
@@ -76,6 +78,18 @@ func (e EpisodeRef) Named() (int, int) {
 		return e.AltSeason, e.AltEpisode
 	}
 	return e.Season, e.Episode
+}
+
+// MatchesNumber says whether a provider number names this episode. The
+// selected episode order and canonical number remain valid alongside aliases.
+func (e EpisodeRef) MatchesNumber(season, episode int) bool {
+	s, n := e.Named()
+	if s == season && n == episode || e.Season == season && e.Episode == episode {
+		return true
+	}
+	return slices.ContainsFunc(e.Aliases, func(a EpisodeAlias) bool {
+		return a.Season == season && a.Episode == episode
+	})
 }
 
 // isPack says the Release holds whole seasons.
@@ -154,12 +168,7 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 	}
 	var missing []string
 	for _, n := range sh.Episodes {
-		// Release-name numbers first, as the old apps read scene numbers;
-		// then the stored ones.
-		i := slices.IndexFunc(eps, func(e EpisodeRef) bool { s, x := e.Named(); return s == sh.Seasons[0] && x == n })
-		if i < 0 {
-			i = slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.Season == sh.Seasons[0] && e.Episode == n })
-		}
+		i := slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.MatchesNumber(sh.Seasons[0], n) })
 		if i < 0 {
 			missing = append(missing, fmt.Sprintf("S%02dE%02d", sh.Seasons[0], n))
 			continue
