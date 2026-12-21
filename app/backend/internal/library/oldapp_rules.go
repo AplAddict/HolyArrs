@@ -320,7 +320,9 @@ func QualityStep(name string) string {
 	switch {
 	case has("2160", "4k", "uhd"):
 		band = "2160p"
-	case has("1080"):
+	case has("1080", "raw-hd", "rawhd"):
+		// Raw-HD carries no size in its name; it is 1080i, as release names
+		// of it parse.
 		band = "1080p"
 	case has("720"):
 		band = "720p"

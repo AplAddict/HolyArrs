@@ -40,3 +40,22 @@ func TestOldProfileRulesCutoffStepSharedWithHigherQuality(t *testing.T) {
 		}
 	}
 }
+
+// Raw-HD is 1080i TV, so it takes the 1080p TV step as release names of it do,
+// not the SD one; a profile allowing it does not allow SD TV with it.
+func TestOldProfileRawHDIsAHDTVStep(t *testing.T) {
+	if got := QualityStep("Raw-HD"); got != "1080p_tv" {
+		t.Fatalf("Raw-HD is step %q, want 1080p_tv", got)
+	}
+	body, _ := OldProfileRules(OldProfile{Qualities: []string{"HDTV-720p", "HDTV-1080p", "Raw-HD"}, CutoffQualities: []string{"HDTV-1080p"},
+		UpgradeAllowed: true, CutoffScore: 14500, MinUpgradeScore: 1})
+	for _, s := range body.Steps {
+		if s.Quality == "sd_tv" && s.Allowed {
+			t.Error("SD TV is allowed because Raw-HD is")
+		}
+	}
+	body.Synced = &mediafiles.SyncedProfile{From: "import"}
+	if !mediafiles.ReachesGoodEnough("Show.S01E01.1080i.HDTV.MPEG2-GRP", body) {
+		t.Error("a Raw-HD file past an HDTV-1080p cutoff is not good enough")
+	}
+}
