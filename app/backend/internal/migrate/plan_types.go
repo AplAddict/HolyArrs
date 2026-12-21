@@ -282,6 +282,10 @@ type TitlePlan struct {
 	app, oldRoot string
 	// seasonsOn are the seasons the app lists as monitored (shows).
 	seasonsOn []int
+	// numbering is a show's episode list as the app numbers it. It stays
+	// out of the plan's JSON: the plan is shown to people, and a long show
+	// lists thousands of episodes.
+	numbering []OldEpisode
 	Kind      string            `json:"kind"` // movie, show, artist
 	ID        string            `json:"id"`   // tmdb:603, tvdb:81189, mbid:<id>
 	IDs       map[string]string `json:"ids"`

@@ -16,12 +16,13 @@ import (
 )
 
 // OldEpisode is one episode as the old app lists it: its numbers there,
-// the day it aired and its name.
+// the day it aired and its name, and its TheTVDB id when it keeps one.
 type OldEpisode struct {
 	Season  int    `json:"season"`
 	Number  int    `json:"number"`
 	AirDate string `json:"air_date,omitempty"` // YYYY-MM-DD
 	Title   string `json:"title,omitempty"`
+	TVDBID  int64  `json:"tvdb_id,omitempty"`
 }
 
 // PlaceByOldEpisodes ties a show's files to the episodes the old app says
