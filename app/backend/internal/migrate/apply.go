@@ -753,14 +753,7 @@ func (r *run) one(group string, it Item) (string, string) {
 		// A title moved before still takes the quality the old app recorded
 		// for each file, so moving again after reading the old app updates it.
 		if it.Title != nil {
-			note := ""
-			if it.Title.Music == nil && (!r.dry || it.Title.FourK != nil) {
-				note = r.finishMovedTitle(id, it.Key, it.Title)
-			}
-			// Tags the old app gained after the first move (or that it
-			// skipped) reach the title on a later run, as for a title that
-			// was already here.
-			return ResAlready, "imported before" + note + r.mergeTitleTags(id, it.Title.Tags)
+			return ResAlready, "imported before" + r.movedTitleNote(id, it.Key, it.Title)
 		}
 		if it.Downloader != nil {
 			if added := r.downloaderAgain(it, id); added != "" {

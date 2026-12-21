@@ -787,32 +787,3 @@ func (r *run) applyFourKShowKeep(titleID int64, fk *FourKPlan) error {
 		return nil
 	})
 }
-
-// mergeTitleTags adds the imported tags to a title that is already here,
-// without dropping tags set on this server. Empty when nothing changed.
-func (r *run) mergeTitleTags(id int64, tags []string) string {
-	tags = mediafiles.CleanTags(tags)
-	if id == 0 || len(tags) == 0 {
-		return ""
-	}
-	var cur mediafiles.Title
-	if err := database.Get(r.ctx, r.m.Store.Read(), "titles", id, &cur); err != nil {
-		return ""
-	}
-	have := mediafiles.CleanTags(cur.Tags)
-	merged := unionTags(have, tags)
-	if slices.Equal(merged, have) {
-		return ""
-	}
-	added := strings.Join(merged[len(have):], ", ")
-	if r.dry {
-		return "; tags would be added: " + added
-	}
-	cur.Tags = merged
-	if err := r.m.Store.Write(r.ctx, func(tx *sql.Tx) error {
-		return database.Update(tx, "titles", &cur, r.by)
-	}); err != nil {
-		return ""
-	}
-	return "; tags added: " + added
-}
