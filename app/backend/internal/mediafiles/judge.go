@@ -732,10 +732,7 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 	}
 
 	// 6. Good enough.
-	ge := rankStep(rules, idx) >= stepIndex(rules, rules.GoodEnoughAt)
-	if rules.GoodEnoughPoints != nil && points < *rules.GoodEnoughPoints {
-		ge = false
-	}
+	ge := goodEnoughReached(rules, rankStep(rules, idx), points)
 	v.GoodEnough = ge
 	switch {
 	case ge:

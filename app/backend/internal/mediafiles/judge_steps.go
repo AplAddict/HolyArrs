@@ -391,7 +391,7 @@ func (v *Verdict) betterStock(rel ReleaseFacts, rules PickRulesBody, cur *Curren
 		v.betterImported(rules, cur, idx, curIdx, points, fixCounts, low)
 		return
 	}
-	ge := curIdx >= stepIndex(rules, rules.GoodEnoughAt) && (rules.GoodEnoughPoints == nil || cur.Points >= *rules.GoodEnoughPoints)
+	ge := goodEnoughReached(rules, curIdx, cur.Points)
 	switch {
 	case idx < curIdx:
 		v.add("better", "lower_step", "fail", fmt.Sprintf("%s is lower than the current file's %s", low, StepWord(cur.Step)), 0)
