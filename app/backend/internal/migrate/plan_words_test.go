@@ -102,3 +102,31 @@ func TestPlanReleaseWordsFlagGroupIsAPattern(t *testing.T) {
 		t.Errorf("words clipped the term: %v", got)
 	}
 }
+
+// Sonarr's own release profile page writes a regular expression as
+// /pattern/i; the i flag is part of the term, so it must not be read as text
+// (a live Sonarr's Block AI Upscales profile was imported as a literal that
+// never matched anything).
+func TestPlanReleaseWordsSlashPatternWithIFlag(t *testing.T) {
+	term := `/\b(?:ai[ ._-]?upscale|upscaled|uprez|guyzo)\b/i`
+	specs, ok := wordSpecs([]any{term})
+	if !ok || len(specs) != 1 {
+		t.Fatalf("specs %+v ok %v", specs, ok)
+	}
+	re, err := mediafiles.CompileSpecPattern(specs[0].Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{
+		"Blade Trinity (2004) BluRay 2160p AI Upscale DTS-HD x265-ZAX": true,
+		"Show.S01E01.1080p.WEB.H264-GRP.UPSCALED":                      true,
+		"Blade.Trinity.2004.1080p.BluRay.x265-ZAX":                     false,
+	} {
+		if got, _ := re.MatchString(name); got != want {
+			t.Errorf("%q matched %v, want %v (pattern %q)", name, got, want, specs[0].Value)
+		}
+	}
+	if specs, ok := wordSpecs([]any{"/x/"}); !ok || specs[0].Value != "x" {
+		t.Errorf("plain slash pattern changed: %+v", specs)
+	}
+}
