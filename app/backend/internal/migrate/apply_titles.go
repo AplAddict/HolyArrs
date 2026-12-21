@@ -76,7 +76,7 @@ func (r *run) title(it Item) (string, string) {
 					return ResAdopt, "uses the folder " + dir + " where it is; no file is moved or renamed"
 				}
 				if r.linkEmpty(id, vid, lfID, t) {
-					placedNote := placedWords(r.placeByOldEpisodes(id, lfID, t, true))
+					placedNote := placedWords(r.placeByOldEpisodes(id, lfID, t, true)) + r.aliasNote(id, t)
 					_ = r.recordQualities(id, t)
 					d := "uses the folder " + dir + " where it is"
 					d += placedNote
@@ -412,6 +412,7 @@ func (r *run) title(it Item) (string, string) {
 		d = seasonsNote(d, other, !noFiles && fallback == "")
 	}
 	d += placedWords(placed, freed)
+	d += r.aliasNote(id, t)
 	d += fourKNote
 	d = skippedNote(d, musicSkipped)
 	if noFiles {

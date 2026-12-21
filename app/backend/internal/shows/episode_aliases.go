@@ -11,19 +11,14 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // OldNumbering is one episode as an older app numbers it: its season and
 // episode there, its own episode id when it keeps one, the day it aired and
 // its name.
-type OldNumbering struct {
-	Season  int
-	Number  int
-	TVDBID  int64
-	AirDate string // YYYY-MM-DD
-	Title   string
-}
+type OldNumbering = library.OldEpisode
 
 // AliasReport says what planning the aliases of one show made of the old
 // app's list.
