@@ -504,8 +504,12 @@ func (h *handler) saveProfile(w http.ResponseWriter, r *http.Request, id int64) 
 			return
 		}
 		body.Synced = old.Body.Synced
+	} else {
+		// A profile has no sizes, waits or repack choice of its own; those
+		// come from this side's settings. An imported profile keeps the ones
+		// it has: a settings call applies them to it when one really changes.
+		cfg.fold(&body)
 	}
-	cfg.fold(&body)
 	by := actor(r)
 	var saved mediafiles.PickRules
 	if id != 0 {
