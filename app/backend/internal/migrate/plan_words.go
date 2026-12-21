@@ -42,6 +42,10 @@ func wordSpecs(v any) (specs []mediafiles.OwnSpec, ok bool) {
 		pattern := regexp.QuoteMeta(w)
 		if p, isPattern := mediafiles.TermPattern(w); isPattern {
 			pattern = p
+		} else if p, ok := slashPatternI(w); ok {
+			// /pattern/i, the way Sonarr's own release profile page writes a
+			// regular expression: the i flag is part of the term, not text.
+			pattern = p
 		} else if opensGroup(w) {
 			// A word that opens with a regular expression group, like the
 			// (?i) flag, was written as a pattern even without slashes.
@@ -119,4 +123,13 @@ func (b *builder) releaseWordPlans(s *Snapshot) []wordsPlan {
 		out = append(out, wp)
 	}
 	return out
+}
+
+// slashPatternI reads a term written /pattern/i as the pattern with its
+// case flag in front, which is how the Pick rules read a pattern.
+func slashPatternI(w string) (string, bool) {
+	if len(w) >= 4 && strings.HasPrefix(w, "/") && strings.HasSuffix(w, "/i") {
+		return "(?i)" + w[1:len(w)-2], true
+	}
+	return "", false
 }
