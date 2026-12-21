@@ -235,6 +235,9 @@ func (r *run) title(it Item) (string, string) {
 	}
 	var res []library.AdoptResult
 	var err error
+	// The TMDB id a movie is added under: the old app's, or the one the
+	// movie has now when TMDB merged it into another.
+	tmdbHere := strings.TrimPrefix(t.ID, "tmdb:")
 	if noFiles {
 		var id int64
 		err = r.withShowIDs(t, func(sid, o string) error {
@@ -249,11 +252,24 @@ func (r *run) title(it Item) (string, string) {
 	} else {
 		c := library.AdoptChoice{Folder: t.Folder, ID: t.ID, FromMove: true}
 		if t.Kind == "movie" {
-			c = library.AdoptChoice{Folder: t.Folder, FromMove: true, TMDB: strings.TrimPrefix(t.ID, "tmdb:"), ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays}
+			c = library.AdoptChoice{Folder: t.Folder, FromMove: true, TMDB: tmdbHere, ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays}
 			// A merged movie's main copy keeps the file its own app
 			// recorded: the folder may hold the 4K app's bigger file too.
 			if t.FourK != nil {
 				c.File = mainCopyFile(lib, t)
+			}
+			// Adopt reports a movie it cannot find as text, so a merged or
+			// removed movie is told apart here, as for one with no files:
+			// found by its IMDb id, or left behind. Another answer (the
+			// server being away) is left to Adopt, which may wait and retry.
+			if r.m.Library.Metadata != nil {
+				m, e := r.movieRecord(t, tmdbHere)
+				if errors.Is(e, metadata.ErrNotFound) {
+					return r.goneMovie(it, t)
+				}
+				if e == nil && m.IDs["tmdb"] != "" {
+					c.TMDB, tmdbHere = m.IDs["tmdb"], m.IDs["tmdb"]
+				}
 			}
 		}
 		c.NoSecondCopy = t.FourK != nil
@@ -307,7 +323,7 @@ func (r *run) title(it Item) (string, string) {
 	// Adopting a folder another movie already owns answers that movie. It
 	// is not this one, so it gets no undo mark and no 4K copy.
 	if t.Kind == "movie" && !noFiles {
-		if mine, _ := library.TitleByTMDB(r.ctx, r.m.Store.Read(), strings.TrimPrefix(t.ID, "tmdb:")); mine != id {
+		if mine, _ := library.TitleByTMDB(r.ctx, r.m.Store.Read(), tmdbHere); mine != id {
 			return ResFailed, "its folder " + filepath.ToSlash(dir) + " belongs to another movie in the Library"
 		}
 	}
