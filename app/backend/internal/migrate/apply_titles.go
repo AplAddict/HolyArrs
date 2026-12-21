@@ -799,12 +799,14 @@ func (r *run) mergeTitleTags(id int64, tags []string) string {
 	if err := database.Get(r.ctx, r.m.Store.Read(), "titles", id, &cur); err != nil {
 		return ""
 	}
-	merged := unionTags(mediafiles.CleanTags(cur.Tags), tags)
-	if slices.Equal(merged, mediafiles.CleanTags(cur.Tags)) {
+	have := mediafiles.CleanTags(cur.Tags)
+	merged := unionTags(have, tags)
+	if slices.Equal(merged, have) {
 		return ""
 	}
+	added := strings.Join(merged[len(have):], ", ")
 	if r.dry {
-		return "; tags would become " + strings.Join(merged, ", ")
+		return "; tags would be added: " + added
 	}
 	cur.Tags = merged
 	if err := r.m.Store.Write(r.ctx, func(tx *sql.Tx) error {
@@ -812,5 +814,5 @@ func (r *run) mergeTitleTags(id int64, tags []string) string {
 	}); err != nil {
 		return ""
 	}
-	return "; tags now " + strings.Join(merged, ", ")
+	return "; tags added: " + added
 }
