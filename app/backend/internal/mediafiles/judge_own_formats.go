@@ -99,6 +99,12 @@ func compileSpecs(specs []OwnSpec) ([]ownSpec, bool) {
 				return nil, false
 			}
 			o.lang, o.except = v, except
+		case "subtitle":
+			v, except := strings.CutPrefix(strings.ToLower(strings.TrimSpace(s.Value)), "!")
+			if !specSubtitleKnown(v) || except && v == "any" {
+				return nil, false
+			}
+			o.lang, o.except = v, except
 		case "release_type":
 			if !slices.Contains(ReleaseTypes, s.Value) {
 				return nil, false
@@ -201,6 +207,25 @@ func (s ownSpec) language(p releasename.Result) (hit, known bool) {
 	return false, true
 }
 
+// subtitle tests a library file's subtitle languages. A Release lists none
+// and a file not yet inspected has no list, so there it is not known and
+// the test never fits, negated or not (as a language test does with no
+// language list).
+func (s ownSpec) subtitle(p releasename.Result) (hit, known bool) {
+	if p.SubtitleLanguages == nil {
+		return false, false
+	}
+	if s.lang == "any" {
+		return len(p.SubtitleLanguages) > 0, true
+	}
+	for _, l := range p.SubtitleLanguages {
+		if SameLanguage(l, s.lang) != s.except {
+			return true, true
+		}
+	}
+	return false, true
+}
+
 func releaseType(p releasename.Result) string {
 	switch {
 	case p.Show == nil || len(p.Show.Seasons) == 0 && len(p.Show.Episodes) == 0 && len(p.Show.Absolute) == 0 && p.Show.AirDate == "":
@@ -232,6 +257,11 @@ func (s ownSpec) test(trait string, p releasename.Result) bool {
 		var known bool
 		if hit, known = s.language(p); !known {
 			return false // no language list never fits, negated or not
+		}
+	case "subtitle":
+		var known bool
+		if hit, known = s.subtitle(p); !known {
+			return false // no subtitle list never fits, negated or not
 		}
 	case "release_type":
 		hit = releaseType(p) == s.Value
