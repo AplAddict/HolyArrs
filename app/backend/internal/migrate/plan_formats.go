@@ -72,6 +72,7 @@ func (b *builder) importedRules(s *Snapshot, p Profile, preset string) (*RulesPl
 	for _, wp := range b.releaseWordPlans(s) {
 		if wp.skipWhy == "" {
 			words = append(words, wp.words...)
+			notes = append(notes, wp.notes...)
 		}
 	}
 	if !scoresFormats(p) && sameSteps(body, preset) && !sizesChanged(s.Kind, s.QualitySizes) && (properMode == "" || properMode == "take_any") && len(words) == 0 {

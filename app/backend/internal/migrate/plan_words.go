@@ -9,12 +9,13 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
-// Release profiles of Sonarr (and the release words of older Radarr) hold
-// two word lists: a release must contain one of the required words and
-// none of the ignored ones. A word is plain text matched anywhere in the
-// name, or a /pattern/ (or one that opens with a (?flag) group). They come over as traits on the imported Pick
-// rules: the required list one Must have trait, the ignored list one
-// Never trait. A profile tied to tags or to one indexer applies to some
+// Release profiles of Sonarr and Radarr (Radarr turned its older
+// restrictions into release profiles in version 5; an older Radarr's
+// restrictions are not read) hold two word lists: a release must contain
+// one of the required words and none of the ignored ones. A word is plain
+// text matched anywhere in the name, or a /pattern/ (or one that opens with
+// a (?flag) group). They come over as traits on the imported Pick rules:
+// the required list one Must have trait, the ignored list one Never trait. A profile tied to tags or to one indexer applies to some
 // titles or some searches only, which Pick rules cannot say, so it stays
 // listed as not moved.
 
@@ -23,13 +24,15 @@ type wordsPlan struct {
 	index   int
 	words   []library.ImportedWords
 	skipWhy string
+	notes   []string
 }
 
 // maxWordSpecs keeps one trait inside the number of tests a trait holds.
 const maxWordSpecs = mediafiles.SpecMaxTests
 
 // wordSpecs turns a profile's words into name tests. ok is false when a
-// word cannot be read, so the list is not brought half done.
+// word cannot be read or the list is longer than a trait holds (the specs
+// are then the whole list), so the list is not brought half done.
 func wordSpecs(v any) (specs []mediafiles.OwnSpec, ok bool) {
 	for _, e := range list(v) {
 		w := strings.TrimSpace(str(e))
@@ -39,7 +42,7 @@ func wordSpecs(v any) (specs []mediafiles.OwnSpec, ok bool) {
 		pattern := regexp.QuoteMeta(w)
 		if p, isPattern := mediafiles.TermPattern(w); isPattern {
 			pattern = p
-		} else if strings.HasPrefix(w, "(?") {
+		} else if opensGroup(w) {
 			// A word that opens with a regular expression group, like the
 			// (?i) flag, was written as a pattern even without slashes.
 			pattern = w
@@ -50,6 +53,13 @@ func wordSpecs(v any) (specs []mediafiles.OwnSpec, ok bool) {
 		specs = append(specs, mediafiles.OwnSpec{Name: clip(w, 60), Kind: "name", Value: pattern})
 	}
 	return specs, len(specs) <= maxWordSpecs
+}
+
+// opensGroup says a word starts like a regular expression group, which the
+// old apps match as plain text but this import reads as a pattern.
+func opensGroup(w string) bool {
+	_, isPattern := mediafiles.TermPattern(w)
+	return !isPattern && strings.HasPrefix(w, "(?")
 }
 
 // releaseWordPlans says, for each enabled release profile, which lists come
@@ -90,8 +100,16 @@ func (b *builder) releaseWordPlans(s *Snapshot) []wordsPlan {
 			}
 			if !ok {
 				wp.skipWhy = "a word in its " + l.label + " list could not be read as a pattern"
-				wp.words = nil
+				if len(specs) > maxWordSpecs {
+					wp.skipWhy = fmt.Sprintf("its %s list has more than %d words, more than one trait holds", l.label, maxWordSpecs)
+				}
+				wp.words, wp.notes = nil, nil
 				break
+			}
+			for _, e := range list(rw.Settings[l.key]) {
+				if w := strings.TrimSpace(str(e)); opensGroup(w) {
+					wp.notes = append(wp.notes, fmt.Sprintf("%s (%s): %q opens with (? so it is read as a pattern here, and matched as plain text there", clip(name, 40), l.label, clip(w, 40)))
+				}
 			}
 			wp.words = append(wp.words, library.ImportedWords{SourceID: base + ":" + l.key, Name: clip(name, 40) + " (" + l.label + ")", Specs: specs, Never: l.never})
 		}
