@@ -108,7 +108,7 @@ func (r *run) title(it Item) (string, string) {
 					d += "; add its 4K copy on the title page"
 				}
 			}
-			return ResAlready, d
+			return ResAlready, d + r.mergeTitleTags(id, t.Tags)
 		}
 		if r.dry {
 			return ResChange, "keeps its imported artist and album choices"
@@ -439,16 +439,16 @@ func (r *run) addNoFiles(lfID int64, t *TitlePlan, seasonsDiffer bool) (int64, e
 			return 0, fmt.Errorf("TMDB %s: %w", tmdb, err)
 		}
 		id, _, err := r.m.Library.Add(r.ctx, m, library.AddOptions{MoreVersions: more, LibraryFolderID: lfID, WhyAdded: "import",
-			ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays, Adopt: &library.Adoption{FolderName: t.Folder}}, r.by)
+			ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays, Adopt: &library.Adoption{FolderName: t.Folder}, Tags: t.Tags}, r.by)
 		return id, err
 	case "show":
 		id, _, err := shows.New(r.m.Library).AddShow(r.ctx, t.ID, shows.ShowAddOptions{MoreVersions: more, LibraryFolderID: lfID, WhyAdded: "import", Source: r.importSource(t.ID, ""),
 			Adopt: &shows.ShowAdoption{FolderName: t.Folder, LibraryPath: filepath.FromSlash(t.Library)}, Seasons: library.SeasonsAll, SeasonsDiffer: seasonsDiffer,
-			EpisodeOrder: t.EpisodeOrder, NewSeasons: t.NewSeasons, SeasonFolders: t.SeasonFolders}, r.by)
+			EpisodeOrder: t.EpisodeOrder, NewSeasons: t.NewSeasons, SeasonFolders: t.SeasonFolders, Tags: t.Tags}, r.by)
 		return id, err
 	case "artist":
 		id, _, err := r.m.Library.AddArtist(r.ctx, t.ID, library.ArtistAddOptions{LibraryFolderID: lfID, WhyAdded: "import",
-			Adopt: &library.MusicAdoption{FolderName: t.Folder}}, r.by)
+			Adopt: &library.MusicAdoption{FolderName: t.Folder}, Tags: t.Tags}, r.by)
 		if err != nil {
 			return 0, err
 		}
@@ -786,4 +786,31 @@ func (r *run) applyFourKShowKeep(titleID int64, fk *FourKPlan) error {
 		}
 		return nil
 	})
+}
+
+// mergeTitleTags adds the imported tags to a title that is already here,
+// without dropping tags set on this server. Empty when nothing changed.
+func (r *run) mergeTitleTags(id int64, tags []string) string {
+	tags = mediafiles.CleanTags(tags)
+	if id == 0 || len(tags) == 0 {
+		return ""
+	}
+	var cur mediafiles.Title
+	if err := database.Get(r.ctx, r.m.Store.Read(), "titles", id, &cur); err != nil {
+		return ""
+	}
+	merged := unionTags(mediafiles.CleanTags(cur.Tags), tags)
+	if slices.Equal(merged, mediafiles.CleanTags(cur.Tags)) {
+		return ""
+	}
+	if r.dry {
+		return "; tags would become " + strings.Join(merged, ", ")
+	}
+	cur.Tags = merged
+	if err := r.m.Store.Write(r.ctx, func(tx *sql.Tx) error {
+		return database.Update(tx, "titles", &cur, r.by)
+	}); err != nil {
+		return ""
+	}
+	return "; tags now " + strings.Join(merged, ", ")
 }
