@@ -226,8 +226,11 @@ type RulesPlan struct {
 	Kinds      []string                  `json:"kinds,omitempty"`
 	Body       *mediafiles.PickRulesBody `json:"body,omitempty"`
 	Traits     []library.ImportedTrait   `json:"traits,omitempty"`
-	Skipped    []ImportSkipped           `json:"skipped,omitempty"`
-	Notes      []string                  `json:"notes,omitempty"`
+	// Words are the release word lists of the old app that apply to every
+	// title; they come over as name traits in Never and Must have.
+	Words   []library.ImportedWords `json:"words,omitempty"`
+	Skipped []ImportSkipped         `json:"skipped,omitempty"`
+	Notes   []string                `json:"notes,omitempty"`
 }
 
 // ProtocolPlan is the wait an old app's untagged default wait rule gives a
