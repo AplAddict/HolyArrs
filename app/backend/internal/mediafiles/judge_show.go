@@ -80,16 +80,42 @@ func (e EpisodeRef) Named() (int, int) {
 	return e.Season, e.Episode
 }
 
-// MatchesNumber says whether a provider number names this episode. The
-// selected episode order and canonical number remain valid alongside aliases.
-func (e EpisodeRef) MatchesNumber(season, episode int) bool {
+// namedIs, storedIs and aliasIs test the three kinds of number an episode
+// has, from the one release names use to the one only another provider uses.
+func (e EpisodeRef) namedIs(season, episode int) bool {
 	s, n := e.Named()
-	if s == season && n == episode || e.Season == season && e.Episode == episode {
-		return true
+	return s == season && n == episode
+}
+
+func (e EpisodeRef) storedIs(season, episode int) bool {
+	return e.Season == season && e.Episode == episode
+}
+
+func (e EpisodeRef) aliasIs(season, episode int) bool {
+	return slices.ContainsFunc(e.Aliases, func(a EpisodeAlias) bool { return a.Season == season && a.Episode == episode })
+}
+
+// MatchesNumber says whether any of the episode's numbers names it: the
+// ones release names use, the stored ones, or an alias from another
+// provider. MatchEpisodes does not use this as one test, as the three kinds
+// of number win in that order over the whole list.
+func (e EpisodeRef) MatchesNumber(season, episode int) bool {
+	return e.namedIs(season, episode) || e.storedIs(season, episode) || e.aliasIs(season, episode)
+}
+
+// numberIndex is the place of the episode a number names, or -1. Release
+// names come first, as the older apps read scene numbers; then the stored
+// numbers; an alias only when neither names an episode. Each is looked for
+// over the whole list, so an alias of an early episode never takes a number
+// that is another episode's own, and the order of the list decides nothing.
+func numberIndex(eps []EpisodeRef, season, episode int) int {
+	if i := slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.namedIs(season, episode) }); i >= 0 {
+		return i
 	}
-	return slices.ContainsFunc(e.Aliases, func(a EpisodeAlias) bool {
-		return a.Season == season && a.Episode == episode
-	})
+	if i := slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.storedIs(season, episode) }); i >= 0 {
+		return i
+	}
+	return slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.aliasIs(season, episode) })
 }
 
 // isPack says the Release holds whole seasons.
@@ -167,13 +193,19 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 		return nil, "the name gives no episode numbers"
 	}
 	var missing []string
+	var taken []int
 	for _, n := range sh.Episodes {
-		i := slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.MatchesNumber(sh.Seasons[0], n) })
+		i := numberIndex(eps, sh.Seasons[0], n)
 		if i < 0 {
 			missing = append(missing, fmt.Sprintf("S%02dE%02d", sh.Seasons[0], n))
 			continue
 		}
-		out = append(out, eps[i])
+		// Two numbers of one release can name one episode (a two-parter
+		// the other provider counts twice): it is held once.
+		if !slices.Contains(taken, i) {
+			taken = append(taken, i)
+			out = append(out, eps[i])
+		}
 	}
 	if p.Kind.Value == releasename.KindEpisode && sh.Name != "" {
 		var numbered *EpisodeRef
@@ -251,8 +283,7 @@ func ByName(p releasename.Result, e EpisodeRef) bool {
 	if sh == nil || sh.Name == "" || p.Kind.Value != releasename.KindEpisode || len(sh.Seasons) == 0 || len(sh.Episodes) != 1 {
 		return false
 	}
-	s, n := e.Named()
-	return !(s == sh.Seasons[0] && n == sh.Episodes[0]) && !(e.Season == sh.Seasons[0] && e.Episode == sh.Episodes[0])
+	return !e.MatchesNumber(sh.Seasons[0], sh.Episodes[0])
 }
 
 // MatchRun is MatchEpisodes for a Release being chosen or imported. A run
@@ -270,7 +301,8 @@ func MatchRun(p releasename.Result, order string, eps []EpisodeRef) (found []Epi
 	n := p.Show.Episodes[last]
 	later := func(e EpisodeRef) bool {
 		s, x := e.Named()
-		return s == season && x >= n || e.Season == season && e.Episode >= n
+		return s == season && x >= n || e.Season == season && e.Episode >= n ||
+			slices.ContainsFunc(e.Aliases, func(a EpisodeAlias) bool { return a.Season == season && a.Episode >= n })
 	}
 	if p.Show.Episodes[last-1] != n-1 || slices.ContainsFunc(eps, later) {
 		return nil, "", why
