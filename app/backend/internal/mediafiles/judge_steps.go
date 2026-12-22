@@ -66,10 +66,13 @@ func releaseKey(s string) string {
 }
 
 // sameRelease says two release names are one release, written with other
-// separators or case ("S W A T S01 DDP5 1" and "S.W.A.T.S01.DDP5.1").
+// separators, case or a file extension ("S W A T S01 DDP5 1" and
+// "S.W.A.T.S01.DDP5.1.mkv"). A plus still counts (HDR10+ is not HDR10), as
+// in turnedDownKey: a Source lists a release with the extension where the
+// stored name of the file has none.
 func sameRelease(a, b string) bool {
-	ka := releaseKey(a)
-	return ka != "" && ka == releaseKey(b)
+	ka := turnedDownKey(a)
+	return ka != "" && ka == turnedDownKey(b)
 }
 
 // gainOver reports whether points beat cur by at least step, worked out in
@@ -285,9 +288,11 @@ func LanguageCode(v string) string {
 // first under take_any, with no time limit, so a proper replaces a copy that is already good enough.
 // One from another group repairs that group's copy, not this one, so it may not lose points.
 func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, idx, points, runtime int) {
-	if sameRelease(rel.Name, cur.Download) {
+	if sameRelease(rel.Name, cur.Download) || sameRelease(rel.Name, cur.Release) {
 		// The same release from another Source or protocol: its points can
-		// differ only by how the name is written, never by the copy.
+		// differ only by how the name is written, never by the copy. This
+		// holds for a fix tag too: a file that is already "E42v2" is not
+		// repaired by "E42v2", however the file's own name was read.
 		v.add("better", "same_release", "fail", "the same release as the current file", 0)
 		return
 	}

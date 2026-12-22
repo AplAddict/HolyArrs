@@ -18,6 +18,7 @@ import (
 func CurrentOfOwnedFile(f File, name string, audio []string, t Title, rules PickRulesBody) Current {
 	cur := currentOfTitleFile(JudgeName(name, f.MediaInfo), storedGroup(f), f.Size, f.AddedAt, audio, FileSubtitles(f.MediaInfo), t, rules)
 	cur.Download, _ = f.MediaInfo["torrent_name"].(string)
+	cur.Release = name
 	cur.Protocol, _ = f.MediaInfo["protocol"].(string)
 	cur.Edition, _ = f.MediaInfo["edition"].(string)
 	return cur

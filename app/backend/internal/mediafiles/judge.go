@@ -81,6 +81,11 @@ type Current struct {
 	// Download is the name of the download the file came from ("": not
 	// known); a Release of the same name is never better (sameRelease).
 	Download string
+	// Release is the file's own release name (its file name when it has no
+	// release name), for the files that came without a download name, such
+	// as those an old app imported; a Release of the same name is never
+	// better either.
+	Release string
 	// Protocol is the protocol the file was downloaded on ("": not known,
 	// such as files from before it was stored or added by hand).
 	Protocol string
