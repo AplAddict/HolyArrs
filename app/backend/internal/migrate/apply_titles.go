@@ -94,11 +94,14 @@ func (r *run) title(it Item) (string, string) {
 			// recorded for each file to titles moved before.
 			d := "already in the Library"
 			if !r.dry {
+				// Files of a show imported before are placed again too,
+				// before their quality is written: that marks a file as
+				// touched, and a touched file is not corrected.
+				placed := r.placeWaiting(id, t)
 				if n := r.recordQualities(id, t); n > 0 {
 					d = "already in the Library; the quality or release of " + strconv.Itoa(n) + " files was updated"
 				}
-				// Files of a show imported before are placed again too.
-				d += r.placeWaiting(id, t)
+				d += placed
 			}
 			if t.FourK != nil {
 				// Undo stays simple: a title that was already here keeps
