@@ -55,9 +55,6 @@ const maxAliases = 4
 const maxExamples = 3
 
 var (
-	// rePartMark is the "(Part 1)", "Part Two" or "(2)" a source adds to the
-	// name of one half of an episode another source keeps whole.
-	rePartMark = regexp.MustCompile(`(?i)[\s:,\-\x{2013}]*(?:\((?:(?:part|pt\.?)\s*)?\d+\)|(?:part|pt\.?)\s*(?:\d+|one|two|three|four|five))\s*$`)
 	// reCounting is a name that only counts, so it repeats between seasons
 	// and proves nothing about which episode it is.
 	reCounting = regexp.MustCompile(`^(episode|part|chapter|day|show|week)?\d*$|^(tba|tbd)$`)
@@ -77,7 +74,7 @@ func plainText(n string) string {
 // wholeName is a name set against another source's: lower case letters and
 // digits, with the mark of a part cut off. "" says the name proves nothing.
 func wholeName(n string) string {
-	p := plainText(rePartMark.ReplaceAllString(strings.TrimSpace(n), ""))
+	p := plainText(library.WithoutPartMark(n))
 	if reCounting.MatchString(p) {
 		return ""
 	}
