@@ -16,7 +16,7 @@ func TestOwnedFileReadsStoredGroup(t *testing.T) {
 	hundred := 100
 	rules.Traits = []TraitPoints{{Trait: OwnTraitKey(1), Points: 100}}
 	rules.GoodEnoughPoints = &hundred
-	name := "The Lord of the Rings - The Rings of Power (2022) S02E02 (1080p AMZN WEB-DL H265 SDR DDP Atmos 5.1 English - HONE)"
+	name := "The Lord of the Rings - The Rings of Power (2022) S02E02 (1080p AMZN WEB-DL H265 SDR DDP Atmos 5.1 English)"
 	hone, other := "HONE", "OTHER"
 	for _, c := range []struct {
 		why    string
