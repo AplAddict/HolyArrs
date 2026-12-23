@@ -2,6 +2,7 @@ package mediafiles
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -38,7 +39,7 @@ func TestSameReleaseAsFileIsNotAFix(t *testing.T) {
 	const name = "[Knight-Subs] Bleach Thousand-Year Blood War - E42v2 - Son of Darkness (1080p CR WEB-DL Dual-Audio DDP2 0 AAC H 264)"
 	rules := goodEnoughFar()
 	rel := showRelease(name)
-	cur := CurrentOfOwnedFile(importedFile(name), name, nil, Title{}, rules)
+	cur := CurrentOfOwnedFile(importedFile(name), name, Version{}, Title{}, rules)
 	if rel.Parse.Fix != 1 || cur.Fix != 0 {
 		t.Fatalf("the two readings no longer differ (release fix %d, file fix %d): the test shows nothing", rel.Parse.Fix, cur.Fix)
 	}
@@ -62,7 +63,7 @@ func TestSameReleaseAsFileIsNotAFix(t *testing.T) {
 	}
 	// The fix still counts for another release: the file here is v1.
 	v1 := "[Knight-Subs] Bleach Thousand-Year Blood War - E42 - Son of Darkness (1080p CR WEB-DL Dual-Audio DDP2 0 AAC H 264)"
-	old := CurrentOfOwnedFile(importedFile(v1), v1, nil, Title{}, rules)
+	old := CurrentOfOwnedFile(importedFile(v1), v1, Version{}, Title{}, rules)
 	if !Gains(rel, rules, &old) {
 		t.Fatalf("the v2 does not replace the v1 any more")
 	}
@@ -75,7 +76,7 @@ func TestSameReleaseAsFileIsRefusedByJudge(t *testing.T) {
 	rules := goodEnoughFar()
 	movie := "Saltwater.Choir.2022.PROPER.1080p.WEB-DL.H.265-TINCAN"
 	rel := release(row{Name: movie})
-	cur := CurrentOfOwnedFile(importedFile(movie), movie, nil, Title{}, rules)
+	cur := CurrentOfOwnedFile(importedFile(movie), movie, Version{}, Title{}, rules)
 	cur.Fix = 0 // read without the PROPER, as a file read by another parser would be
 	if v := Judge(rel, setFor(t, rel, &cur), rules); v.Outcome != "refused" || !slices.Contains(codes(v, "fail"), "better.same_release") {
 		t.Fatalf("the movie's own release was taken: %s\n%s", v.Outcome, dump(v))
@@ -88,7 +89,7 @@ func TestSameReleaseAsFileIsRefusedByJudge(t *testing.T) {
 
 	show := "[HatSubs] One Piece 1000 (BD 1080p 10-bit Opus) v4 [7FEC1AF3]"
 	sr := showRelease(show)
-	sc := CurrentOfOwnedFile(importedFile(show), show, nil, Title{}, rules)
+	sc := CurrentOfOwnedFile(importedFile(show), show, Version{}, Title{}, rules)
 	if Gains(sr, rules, &sc) {
 		t.Fatalf("the HatSubs release gains over its own file")
 	}
@@ -143,5 +144,19 @@ func TestFixFromAnotherGroupFollowsProperPolicy(t *testing.T) {
 				t.Fatalf("better.fix = %v, want %v\n%s", got, tc.want, dump(v))
 			}
 		})
+	}
+}
+
+// A media server's copy is a file too: the Release it is named like is never
+// better than it, a v2 of a v1 copy still is.
+func TestSameReleaseAsServerCopyIsNotAFix(t *testing.T) {
+	const v2 = "[Knight-Subs] Bleach Thousand-Year Blood War - E42v2 - Son of Darkness (1080p CR WEB-DL Dual-Audio DDP2 0 AAC H 264)"
+	rules := goodEnoughFar()
+	rel := showRelease(v2)
+	if cur := (ServerCopy{Name: v2}).Current(Title{}, rules); cur == nil || Gains(rel, rules, cur) {
+		t.Fatalf("the copy's own release gains over it: %+v", cur)
+	}
+	if cur := (ServerCopy{Name: strings.Replace(v2, "E42v2", "E42", 1)}).Current(Title{}, rules); cur == nil || !Gains(rel, rules, cur) {
+		t.Fatalf("the v2 does not replace the v1 copy: %+v", cur)
 	}
 }
