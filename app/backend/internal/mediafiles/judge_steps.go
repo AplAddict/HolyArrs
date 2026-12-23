@@ -243,9 +243,10 @@ func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRe
 
 // SameLanguage says whether two language codes name one language. TMDB writes Cantonese as "cn",
 // release names read Chinese, Mandarin and Cantonese as "zh", and audio tracks say "yue" or "cmn".
+// Norwegian tracks say "nb" or "nn", Filipino ones "fil".
 func SameLanguage(a, b string) bool {
-	chinese := func(c string) bool { return c == "zh" || c == "cn" || c == "yue" || c == "cmn" }
-	return strings.EqualFold(a, b) || chinese(a) && chinese(b)
+	in := func(codes ...string) bool { return slices.Contains(codes, a) && slices.Contains(codes, b) }
+	return strings.EqualFold(a, b) || in("zh", "cn", "yue", "cmn") || in("no", "nb", "nn") || in("tl", "fil")
 }
 
 // containsLanguage says whether list holds code, folding Chinese codes the way SameLanguage does.
@@ -318,7 +319,7 @@ func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, id
 		}
 	}
 	for _, r := range v.Reasons[n:] {
-		if r.Effect == "fail" && (r.Rule == "french_version" || r.Rule == "spanish_version" || r.Rule == "preferred_protocol") {
+		if r.Effect == "fail" && (r.Rule == "wanted_language" || r.Rule == "french_version" || r.Rule == "spanish_version" || r.Rule == "preferred_protocol") {
 			return
 		}
 	}
@@ -368,6 +369,10 @@ func (v *Verdict) betterStock(rel ReleaseFacts, rules PickRulesBody, cur *Curren
 	}
 	if idx >= curIdx && languageUpgrade(p, rules, cur) {
 		v.add("better", "language", "pass", "in a wanted language; the current file is not", 0)
+		return
+	}
+	if losesLanguage(p, rules, cur) {
+		v.add("better", "wanted_language", "fail", "the current file is in a wanted language; this name does not show one", 0)
 		return
 	}
 	switch frenchBetter(p, rules, cur) {
