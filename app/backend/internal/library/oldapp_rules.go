@@ -53,7 +53,7 @@ func OldSizeLimits(rows []OldQualitySize) map[string]mediafiles.SizeLimit {
 	out := map[string]mediafiles.SizeLimit{}
 	open := map[string]bool{}
 	for _, r := range rows {
-		step := QualityStep(r.Quality)
+		step := SizeStep(r.Quality)
 		if !slices.Contains(mediafiles.Ladder, step) {
 			continue
 		}
@@ -146,11 +146,6 @@ func OldProfileRules(p OldProfile) (mediafiles.PickRulesBody, []string) {
 		}
 		keepProfileOrder(body.Steps, steps)
 		body.GoodEnoughAt = good
-		if cutoffStepShared(p.Qualities, p.CutoffQualities, good) {
-			// A file on this step may be a quality ranked above the cutoff,
-			// which the old apps never list as below it, so no score is asked.
-			g = body.MinPoints
-		}
 		if !p.UpgradeAllowed {
 			// It never replaced a file: the first copy is good enough.
 			for _, s := range body.Steps {
@@ -287,21 +282,13 @@ func profileSteps(qualities, cutoff []string) (steps []string, good string) {
 	return steps, good
 }
 
-// cutoffStepShared says the cutoff is the lowest allowed quality on its step
-// and an allowed quality ranked above it lands there too (WEB-DL 2160p over
-// HDTV-2160p: the ladder has no 2160p TV step). The step cannot tell them
-// apart, and the old apps count the higher one as past the cutoff whatever its
-// score. With a lower quality on the step as well, a file there is as likely
-// below the cutoff as past it, so the score is left to decide.
-func cutoffStepShared(qualities, cutoff []string, step string) bool {
-	first, last := len(qualities), -1
-	for _, q := range cutoff {
-		if i := slices.Index(qualities, q); i >= 0 {
-			first, last = min(first, i), max(last, i)
-		}
+// SizeStep is QualityStep for a row of an old app's size table. Raw-HD's is
+// left out: it has no largest size, which would lift the 1080p TV step's limit.
+func SizeStep(name string) string {
+	if n := strings.ToLower(name); strings.Contains(n, "raw-hd") || strings.Contains(n, "rawhd") {
+		return ""
 	}
-	onStep := func(q string) bool { return QualityStep(q) == step }
-	return last >= 0 && slices.ContainsFunc(qualities[last+1:], onStep) && !slices.ContainsFunc(qualities[:first], onStep)
+	return QualityStep(name)
 }
 
 // QualityStep maps an old app's quality name ("WEBDL-1080p", "Bluray-2160p
