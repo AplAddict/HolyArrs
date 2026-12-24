@@ -1,6 +1,9 @@
 package releasename
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // Names from live movie searches where the tags sit in a last parenthesis
 // that ends with " - GROUP".
@@ -46,5 +49,83 @@ func TestSpacedHyphenInBracketWithoutTagsIsNoGroup(t *testing.T) {
 		if g := Parse(name, Hints{}).Group; g.Value != "" || g.Conf != Unknown {
 			t.Errorf("%s: group %q (%v), want none", name, g.Value, g.Conf)
 		}
+	}
+}
+
+// Editions, languages, subtitle notes and measures after the hyphen are not
+// the group, and the edition and languages still read.
+func TestNotesAfterSpacedHyphenAreNoGroup(t *testing.T) {
+	for _, c := range []struct {
+		tail, edition, lang string
+	}{
+		{"Directors Cut", "Directors Cut", ""},
+		{"Director's Cut", "", ""},
+		{"Final Cut", "Final Cut", ""},
+		{"Extended Cut", "Extended", ""},
+		{"Uncut", "Uncut", ""},
+		{"Criterion", "Criterion", ""},
+		{"Special Edition", "Special Edition", ""},
+		{"Collectors Edition", "", ""},
+		{"Open Matte", "Open Matte", ""},
+		{"Black and White", "", ""},
+		{"Dolby Vision", "", ""},
+		{"SDR", "", ""},
+		{"Hybrid", "", ""},
+		{"Hindi", "", "hi"},
+		{"Polish", "", "pl"},
+		{"CZ", "", "cs"},
+		{"EN", "", ""},
+		{"Hindi-Tamil", "", ""},
+		{"ESub", "", ""},
+		{"ESubs", "", ""},
+		{"Eng Sub", "", ""},
+		{"Dual Audio", "", ""},
+		{"Commentary", "", ""},
+		{"10 bit", "", ""},
+		{"700MB", "", ""},
+		{"60fps", "", ""},
+		{"6CH", "", ""},
+		{"v2", "", ""},
+		{"-", "", ""},
+		{"Criterion Collection", "Criterion", ""},
+		{"IMAX Enhanced", "IMAX", ""},
+		{"Extended DarQ", "Extended", ""},
+		{"Hindi/English", "", "hi"},
+		{"Dual-Audio", "", ""},
+		{"Multi-Subs", "", ""},
+		{"NLSubs", "", ""},
+		{"Subtitled", "", ""},
+		{"VOSTFR", "", ""},
+		{"OmU", "", ""},
+		{"1.4 GB", "", ""},
+		{"60 fps", "", ""},
+		{"10-bit", "", ""},
+	} {
+		for _, name := range []string{
+			"Some Movie (2020) (1080p BluRay x265 English - " + c.tail + ")",
+			"Some Show (2020) S01E02 (1080p BluRay x265 English - " + c.tail + ")",
+		} {
+			p := Parse(name, Hints{})
+			if p.Group.Value != "" || p.Group.Conf != Unknown {
+				t.Errorf("%s: group %q (%v), want none", name, p.Group.Value, p.Group.Conf)
+			}
+			if c.edition != "" && !slices.Contains(p.Edition, c.edition) {
+				t.Errorf("%s: edition %v, want %s", name, p.Edition, c.edition)
+			}
+			if c.lang != "" && !slices.Contains(p.Languages, c.lang) {
+				t.Errorf("%s: languages %v, want %s", name, p.Languages, c.lang)
+			}
+		}
+	}
+	// Groups whose names hold such a word stay groups.
+	for _, g := range []string{"ViSiON", "CutThroat", "D-Z0N3", "126811x"} {
+		if p := Parse("Some Movie (2020) (1080p BluRay x265 English - "+g+")", Hints{}); p.Group.Value != g {
+			t.Errorf("%s: group %q", g, p.Group.Value)
+		}
+	}
+	// A second hyphen before the group keeps the tags between the two.
+	p := Parse("Some Movie (2020) (2160p WEB-DL H265 English - Extended HDR - HONE)", Hints{})
+	if p.Group.Value != "HONE" || !slices.Contains(p.Edition, "Extended") || !slices.Contains(p.HDR.Value, "hdr10") {
+		t.Errorf("two hyphens: group %q, edition %v, HDR %v", p.Group.Value, p.Edition, p.HDR.Value)
 	}
 }

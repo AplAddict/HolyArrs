@@ -1,6 +1,7 @@
 package mediafiles
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -26,6 +27,7 @@ func TestOwnedFileReadsStoredGroup(t *testing.T) {
 	}{
 		{"no stored group", name, nil, 0},
 		{"stored group", name, &hone, 100},
+		{"the group inside the tags", strings.Replace(name, "English)", "English - HONE)", 1), nil, 100},
 		{"the name's own group", "Show.S01E01.1080p.WEB.h264-HONE", &other, 100},
 		{"the name's other group", "Show.S01E01.1080p.WEB.h264-NTb", &hone, 0},
 	} {

@@ -411,9 +411,9 @@ func Parse(name string, h Hints) Result {
 	// "(2160p WEB-DL English - GROUP)": the group ends a bracket of tags. The
 	// " - GROUP" part is cut so the tags before it still read.
 	if r.Group.Value == "" {
-		if g, at := creditGroup(s); g != "" {
+		if g, start, end := creditGroup(s); g != "" {
 			r.Group = sure(g)
-			s = strings.TrimRight(s[:at], " ") + s[strings.LastIndexAny(s, ")]"):]
+			s = s[:start] + s[end:]
 		}
 	}
 	bracketGroup := false
