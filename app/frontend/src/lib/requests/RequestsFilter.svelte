@@ -144,7 +144,7 @@
 	.sf-ti { display: grid; place-items: center; color: var(--text-muted); }
 	.sf-c { margin-left: auto; padding-left: 16px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.sf-scrim { position: fixed; inset: 0; z-index: 96; background: rgb(0 0 0 / 0.45); }
-	.sf-sheet { position: fixed; left: 8px; right: 8px; bottom: calc(var(--tabbar, 64px) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 97; max-height: calc(100dvh - var(--tabbar, 64px) - env(safe-area-inset-bottom, 0px) - 62px); overflow-y: auto; box-sizing: border-box; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); border: 1px solid var(--line-strong); border-radius: calc(18px * var(--radius-scale, 1)); background: var(--surface-2); box-shadow: 0 -20px 50px color-mix(in srgb, var(--shade, #000) 45%, transparent); }
+	.sf-sheet { position: fixed; left: 8px; right: 8px; bottom: calc(var(--tabbar, 64px) + 14px + var(--safe-bottom)); z-index: 97; max-height: calc(100dvh - var(--tabbar, 64px) - var(--safe-bottom) - 62px); overflow-y: auto; box-sizing: border-box; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); border: 1px solid var(--line-strong); border-radius: calc(18px * var(--radius-scale, 1)); background: var(--surface-2); box-shadow: 0 -20px 50px color-mix(in srgb, var(--shade, #000) 45%, transparent); }
 	.sf-sheet:focus { outline: none; }
 	.sf-sheet .sf-mi { height: 48px; font-size: 15px; }
 	.sf-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; padding: 0 4px; }

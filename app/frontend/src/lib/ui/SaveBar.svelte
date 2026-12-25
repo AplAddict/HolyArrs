@@ -86,7 +86,7 @@
 	@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 	/* Sit above the mobile tab bar. */
 	@media (max-width: 767px) {
-		.savebar { bottom: calc(var(--tabbar, 60px) + env(safe-area-inset-bottom, 0px) + 8px); }
+		.savebar { bottom: calc(var(--tabbar, 60px) + var(--safe-bottom) + 8px); }
 		.acts :global(.ui-btn) { min-height: 44px; }
 	}
 	@media (prefers-reduced-motion: reduce) { .savebar { animation: none; } }

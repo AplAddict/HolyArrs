@@ -528,7 +528,7 @@
 	@media (pointer: coarse) { .b, .sheet-b { --st-h: 44px; } .b { height: 44px; } .re-b { width: 44px; } .rw-q { min-height: 40px; } .rw-go { width: 44px; height: 44px; border-radius: calc(13px * var(--radius-scale, 1)); } }
 
 	@media (max-width: 767px) {
-		.rp { gap: 12px; padding-bottom: calc(var(--tabbar, 64px) + 16px + env(safe-area-inset-bottom, 0px)); }
+		.rp { gap: 12px; padding-bottom: calc(var(--tabbar, 64px) + 16px + var(--safe-bottom)); }
 		.toolbar { align-items: flex-start; }
 		.lead { flex: 1; flex-direction: column; align-items: stretch; gap: 10px; }
 		.rp-h { display: flex; align-items: center; height: 44px; font-size: 24px; }

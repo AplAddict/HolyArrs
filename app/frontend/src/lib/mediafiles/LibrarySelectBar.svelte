@@ -121,7 +121,7 @@
 		.select-bar :global(.ui-btn.secondary), .select-bar :global(.trigger.button) { width: 36px; padding-inline: 0; justify-content: center; }
 	}
 	/* Phones: the bar stays above the bottom tab bar and the safe area. */
-	@media (max-width: 767px) { .select-bar { bottom: calc(var(--tabbar, 56px) + env(safe-area-inset-bottom, 0px) + 8px); } }
+	@media (max-width: 767px) { .select-bar { bottom: calc(var(--tabbar, 56px) + var(--safe-bottom) + 8px); } }
 	@media (max-width: 639px) { .select-bar { flex-wrap: nowrap; } .select-bar .bar-gap { flex: 1 1 0; min-width: 0; } }
 	.select-bar > :global(.ui-ibtn:last-child) { order: -1; }
 	/* A little tighter, so the whole bar stays on one line beside an open side menu. */

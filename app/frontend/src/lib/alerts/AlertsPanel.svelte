@@ -259,7 +259,7 @@
 	.panel {
 		position: fixed;
 		z-index: 91;
-		bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+		bottom: calc(12px + var(--safe-bottom));
 		width: min(460px, calc(100vw - 32px));
 		/* vh first: a browser that does not know dvh drops only the line below, so the
 		   cap still holds there. Without a cap the panel grows past the window and the

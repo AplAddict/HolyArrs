@@ -766,7 +766,7 @@
 		.wrap {
 			--fr: 0px;
 			place-items: end center;
-			padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, calc(env(safe-area-inset-bottom) + 12px)) max(24px, env(safe-area-inset-left));
+			padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, calc(var(--safe-bottom) + 12px)) max(24px, env(safe-area-inset-left));
 		}
 		.panel {
 			--z: 1;

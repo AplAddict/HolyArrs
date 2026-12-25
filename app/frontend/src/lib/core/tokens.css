@@ -382,7 +382,7 @@
 @media (min-width: 768px) {
   :root[data-frosted][data-floating-bars]:not([data-look='minimal']) .ui-sidebar:not(.overlay) { inset-block: 10px; inset-inline-start: 10px; width: calc(var(--w) - 10px); border-radius: 22px; }
 }
-:root[data-frosted][data-floating-bars]:not([data-look='minimal']) .ui-tabbar { inset: auto 12px calc(10px + env(safe-area-inset-bottom)) 12px; padding-bottom: 0; border-radius: 30px; }
+:root[data-frosted][data-floating-bars]:not([data-look='minimal']) .ui-tabbar { inset: auto 12px calc(10px + var(--safe-bottom)) 12px; padding-bottom: 0; border-radius: 30px; }
 :root[data-frosted][data-floating-bars]:not([data-look='minimal']) .ui-topbar { background: transparent !important; box-shadow: none !important; border-bottom: 0 !important; }
 :root[data-frosted][data-floating-bars]:not([data-look='minimal']) .ui-topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

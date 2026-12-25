@@ -635,7 +635,7 @@
 	.logo {
 		position: absolute;
 		left: max(clamp(24px, 3.2vw, 72px), env(safe-area-inset-left));
-		bottom: max(clamp(24px, 4.5vh, 64px), env(safe-area-inset-bottom));
+		bottom: max(clamp(24px, 4.5vh, 64px), var(--safe-bottom));
 		z-index: 3;
 		width: auto;
 		height: auto;

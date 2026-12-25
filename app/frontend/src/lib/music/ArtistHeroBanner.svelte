@@ -278,7 +278,7 @@
 	.hero.full .stage { scale: 1; }
 	.hero.full .art, .hero.full .shade, .hero.full .dim { display: none; }
 	.hero.full .clip { object-fit: contain; background: #000; }
-	.hero.full .vctl { right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); top: auto; gap: 10px; }
+	.hero.full .vctl { right: max(24px, env(safe-area-inset-right)); bottom: max(24px, var(--safe-bottom)); top: auto; gap: 10px; }
 	.vexit { width: 44px; height: 44px; }
 	.vexit { position: absolute; top: max(20px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); z-index: 2; }
 	@media (max-width: 767px) {

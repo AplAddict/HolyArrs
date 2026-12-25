@@ -338,7 +338,7 @@
 		.big.square { height: 56px; }
 		.dv { display: none; }
 		.dpane { background: var(--surface-1); }
-		.dpane { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar, 56px) + env(safe-area-inset-bottom)); z-index: 40; height: min(64dvh, 520px) !important; border-radius: var(--r-panel) var(--r-panel) 0 0; box-shadow: 0 -12px 32px color-mix(in srgb, var(--shade, #000) 32%, transparent); }
+		.dpane { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar, 56px) + var(--safe-bottom)); z-index: 40; height: min(64dvh, 520px) !important; border-radius: var(--r-panel) var(--r-panel) 0 0; box-shadow: 0 -12px 32px color-mix(in srgb, var(--shade, #000) 32%, transparent); }
 		.dpane.shut { height: auto !important; }
 		.pb { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; }
 		.pb .big { width: 56px; height: 84px; border-radius: var(--r-poster); }
@@ -350,7 +350,7 @@
 		.phd .pcx { order: 2; width: 32px; height: 32px; }
 		.pact { order: 3; flex: 1 0 100%; margin-left: 0; flex-wrap: wrap; padding-bottom: 4px; }
 		.pact .xbt { flex-wrap: wrap; }
-		.dpane { height: min(60dvh, calc(100dvh - var(--tabbar, 56px) - env(safe-area-inset-bottom) - 340px), 520px) !important; }
+		.dpane { height: min(60dvh, calc(100dvh - var(--tabbar, 56px) - var(--safe-bottom) - 340px), 520px) !important; }
 		/* On a short screen the title, tabs and buttons fill most of the sheet, so the whole sheet scrolls, not just the details under them. */
 		.dpane { overflow-y: auto; overscroll-behavior: contain; }
 		.pb { flex: none; overflow: visible; }

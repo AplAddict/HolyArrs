@@ -779,7 +779,7 @@
 	}
 	/* Phones: one Ask button beside Your reports, the tabs swipe, one card per row so the lines stay readable. */
 	@media (max-width: 767px) {
-		.member { padding-bottom: calc(var(--tabbar, 64px) + 16px + env(safe-area-inset-bottom, 0px)); }
+		.member { padding-bottom: calc(var(--tabbar, 64px) + 16px + var(--safe-bottom)); }
 		.tb.ask-k { display: none; }
 		.tb.ask-one { display: inline-flex; flex: 1; }
 		.ask-actions { flex-wrap: nowrap; gap: 8px; }

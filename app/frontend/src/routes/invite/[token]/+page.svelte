@@ -409,7 +409,7 @@
 	@media (min-width: 2200px) and (min-height: 1000px) { .panel { --z: 1.2; } }
 	/* Phones: a floating card at the bottom, as on the sign-in page. */
 	@media (max-width: 600px) {
-		.wrap { --fr: 0px; place-items: end center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, calc(env(safe-area-inset-bottom) + 12px)) max(24px, env(safe-area-inset-left)); }
+		.wrap { --fr: 0px; place-items: end center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, calc(var(--safe-bottom) + 12px)) max(24px, env(safe-area-inset-left)); }
 		.panel { width: 100%; max-width: 440px; padding: 14px 16px 16px; border-radius: calc(24px * var(--radius-scale, 1)); }
 		.brand { gap: 12px; margin-bottom: 16px; font-size: 18px; }
 		.brand :global(.brand-mark) { width: 26px; height: 26px; }

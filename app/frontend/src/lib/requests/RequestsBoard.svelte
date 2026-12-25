@@ -625,7 +625,7 @@
 	@keyframes win-out { to { opacity: 0; transform: translateY(10px) scale(0.96); } }
 	@keyframes fade-out { to { opacity: 0; } }
 	@media (max-width: 767px) {
-		.desktop { gap: 12px; padding-bottom: calc(var(--tabbar, 64px) + 16px + env(safe-area-inset-bottom, 0px)); }
+		.desktop { gap: 12px; padding-bottom: calc(var(--tabbar, 64px) + 16px + var(--safe-bottom)); }
 		.toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
 		.tcap { width: 100%; }
 		.tabs { width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }

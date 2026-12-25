@@ -122,7 +122,7 @@
 	@media (max-width: 640px) {
 		:global(.panel.meta) {
 			inset: auto 0 0 0 !important; top: auto !important; left: 0 !important; bottom: 0 !important; width: 100% !important; max-width: 100vw; max-height: 78dvh !important;
-			border-radius: 20px 20px 0 0; border-inline: 0; border-bottom: 0; padding: 22px 10px calc(14px + env(safe-area-inset-bottom)); transform-origin: bottom center !important;
+			border-radius: 20px 20px 0 0; border-inline: 0; border-bottom: 0; padding: 22px 10px calc(14px + var(--safe-bottom)); transform-origin: bottom center !important;
 			box-shadow: 0 0 0 100vmax rgb(0 0 0 / .55);
 		}
 		:global(.panel.meta)::before { content: ''; position: absolute; inset-block-start: 8px; inset-inline-start: 50%; width: 36px; height: 4px; margin-inline-start: -18px; border-radius: 4px; background: rgb(255 255 255 / .25); }

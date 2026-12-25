@@ -174,8 +174,8 @@
 {#if signedIn}<AlertsPanel before={feedPins.update ? [feedPins.update] : []} after={[...decisionPins(), ...(feedPins.clear ? [feedPins.clear] : [])]} />{/if}
 
 <style>
-	.alerts-demo { position: fixed; z-index: 89; inset-inline-end: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); padding: 8px 14px; border-radius: var(--r-pill); font: var(--t-subhead); font-weight: 600; color: var(--inverse-text); background: color-mix(in srgb, var(--inverse) 80%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 6px 20px rgb(0 0 0 / 35%), inset 0 0 0 0.5px rgb(255 255 255 / 12%); }
-	@media (max-width: 767px) { .alerts-demo { bottom: calc(var(--tabbar, 60px) + 12px + env(safe-area-inset-bottom, 0px)); } }
+	.alerts-demo { position: fixed; z-index: 89; inset-inline-end: 20px; bottom: calc(20px + var(--safe-bottom)); padding: 8px 14px; border-radius: var(--r-pill); font: var(--t-subhead); font-weight: 600; color: var(--inverse-text); background: color-mix(in srgb, var(--inverse) 80%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 6px 20px rgb(0 0 0 / 35%), inset 0 0 0 0.5px rgb(255 255 255 / 12%); }
+	@media (max-width: 767px) { .alerts-demo { bottom: calc(var(--tabbar, 60px) + 12px + var(--safe-bottom)); } }
 	.toasts {
 		/* Undo the popover defaults: top right, just under the top bar. */
 		inset: auto;

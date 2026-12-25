@@ -394,7 +394,7 @@
 	.catch { position: absolute; inset: 0; border: 0; background: transparent; padding: 0; }
 	.top, .bar { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 20px clamp(16px, 3vw, 40px); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
 	.top { top: 0; justify-content: space-between; background: linear-gradient(to bottom, var(--on-art-scrim-mid), var(--on-art-scrim-none)); }
-	.bar { bottom: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); overflow: visible; background: linear-gradient(to top, var(--on-art-scrim), var(--on-art-scrim-none)); }
+	.bar { bottom: 0; padding-bottom: calc(24px + var(--safe-bottom)); overflow: visible; background: linear-gradient(to top, var(--on-art-scrim), var(--on-art-scrim-none)); }
 	.ui-theater:not(.chrome) .top, .ui-theater:not(.chrome) .bar { opacity: 0; pointer-events: none; transition-duration: 150ms; }
 	.idle .top { opacity: 0; transform: translateY(-8px); }
 	.idle .bar { opacity: 0; transform: translateY(8px); }

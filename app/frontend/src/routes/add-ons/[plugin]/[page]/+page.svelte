@@ -252,6 +252,6 @@
 	video { width: 100%; max-height: calc(100dvh - 96px); border-radius: var(--r-card); background: #000; }
 	/* Phones have no top bar (it is hidden under 767 px), only the tab bar over the bottom: its buttons, padding and 1px border. */
 	@media (max-width: 767px) {
-		.wrap { height: max(320px, calc(100dvh - var(--tabbar) - var(--tabbar-pad) - 1px - env(safe-area-inset-bottom))); }
+		.wrap { height: max(320px, calc(100dvh - var(--tabbar) - var(--tabbar-pad) - 1px - var(--safe-bottom))); }
 	}
 </style>

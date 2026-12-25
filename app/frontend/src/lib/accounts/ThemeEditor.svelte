@@ -635,7 +635,7 @@
 	/* Short desktop screens: the preview row narrows (16:9, 55/45 kept) so every page fits without scrolling. */
 	@media (min-width: 768px) and (max-height: 820px) { .hd2 { width: min(100%, var(--hdw, 560px)); margin-inline: auto; } }
 	@media (max-width: 767px) {
-		.editor { width: 100%; height: 100dvh; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
+		.editor { width: 100%; height: 100dvh; border-radius: 0; padding-bottom: var(--safe-bottom); }
 		.hd2 { display: block; padding: 0; }
 		.pv { padding: 8px 16px; }
 		.pv summary { display: list-item; cursor: pointer; color: var(--text-muted); font: var(--t-caption); letter-spacing: .08em; text-transform: uppercase; }

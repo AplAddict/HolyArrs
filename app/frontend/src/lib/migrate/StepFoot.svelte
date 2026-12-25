@@ -69,7 +69,7 @@
 	@media (max-width: 767px) {
 		.step-foot {
 			position: sticky;
-			bottom: calc(var(--tabbar, 60px) + env(safe-area-inset-bottom, 0px) + 8px);
+			bottom: calc(var(--tabbar, 60px) + var(--safe-bottom) + 8px);
 			z-index: 20;
 			padding: 10px 12px;
 			border-radius: var(--r-panel);

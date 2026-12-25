@@ -222,7 +222,7 @@
 	p { margin-top: 4px; color: var(--text-muted); font: var(--t-callout); }
 	.body { padding: 8px 22px 22px; overflow: auto; overscroll-behavior: contain; }
 	@media (pointer: coarse), (max-width: 600px) { footer :global(.ui-btn) { min-height: 44px; } }
-	footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 22px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+	footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 22px calc(18px + var(--safe-bottom)); border-top: 1px solid var(--line); }
 	.ui-sheet::backdrop { background: var(--scrim); }
 	.ui-sheet[open] { animation: sheet-in var(--dur) var(--ease-spring) both; }
 	.ui-sheet[open]::backdrop { animation: fade-in var(--dur-fast) var(--ease-out) both; }
@@ -250,7 +250,7 @@
 		.at-auto > .inner, .at-bottom > .inner, .at-drawer > .inner { touch-action: none; }
 		.at-auto .inner::before, .at-bottom .inner::before { content: ''; align-self: center; width: 36px; height: 5px; margin-top: 8px; border-radius: calc(3px * var(--radius-scale, 1)); background: var(--line-strong); }
 		.at-top { margin-top: 12px; }
-		.at-auto .body:last-child, .at-bottom .body:last-child, .at-right .body:last-child { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+		.at-auto .body:last-child, .at-bottom .body:last-child, .at-right .body:last-child { padding-bottom: calc(22px + var(--safe-bottom)); }
 		.at-full { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; padding-top: env(safe-area-inset-top); }
 		.at-full .inner { height: 100%; }
 		.at-full .body { flex: 1; display: flex; flex-direction: column; }

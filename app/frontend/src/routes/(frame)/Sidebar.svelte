@@ -218,5 +218,12 @@
 		.sec { height: 20px; padding-top: 3px; }
 		ul { gap: 0; }
 	}
+	/* Wide but very short windows (a foldable's inner screen sideways): the header and the account bar give back their spare room, so the
+	   menu keeps as many rows as possible. Rows stay 44px on touch, and the menu scrolls inside, so the account bar is never pushed off. */
+	@media (min-width: 768px) and (max-height: 620px) {
+		.ui-sidebar { padding-block: 4px 6px; }
+		.top { min-height: 40px; margin-bottom: 0; }
+		.foot { margin-top: 4px; padding-top: 4px; }
+	}
 	@media (max-width: 767px) { .ui-sidebar { display: none; } }
 </style>

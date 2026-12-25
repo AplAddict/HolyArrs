@@ -744,7 +744,7 @@
 	.more-theme { padding: 10px 4px 14px; }
 	.more-theme :global(.ui-seg) { width: 100%; }
 	@media (max-width: 767px) {
-		main { padding: var(--s-4) var(--gutter) calc(var(--tabbar) + var(--s-8) + env(safe-area-inset-bottom)); }
+		main { padding: var(--s-4) var(--gutter) calc(var(--tabbar) + var(--s-8) + var(--safe-bottom)); }
 		main.bleed { padding: 0; }
 	}
 </style>
