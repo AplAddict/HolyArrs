@@ -133,6 +133,9 @@ func TestLeftoverHoldReadsNamesLikeImport(t *testing.T) {
 			exec(t, f.fixture, `UPDATE items SET numbers = json_set(numbers, '$.absolute', 5) WHERE id = ?`, f.items["S02E01"])
 		}, []string{"S02E01"}},
 		{"air day", "", nil, []string{"S01E01"}},
+		{"air day of two episodes holds both", "", func(t *testing.T, f showFix) {
+			exec(t, f.fixture, `UPDATE items SET air_day = (SELECT air_day FROM items WHERE id = ?) WHERE id = ?`, f.items["S01E01"], f.items["S01E02"])
+		}, []string{"S01E01", "S01E02"}},
 		{"double episode", "Copper Valley S01E02E03 1080p", nil, []string{"S01E02", "S01E03"}},
 		{"whole season name holds nothing", "Copper Valley S01 1080p WEB", nil, nil},
 		{"no numbers holds nothing", "Copper Valley behind the scenes", nil, nil},
@@ -166,5 +169,20 @@ func TestLeftoverHoldReadsNamesLikeImport(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A leftover that gives its season by name holds that season's episode back.
+func TestLeftoverReadsSeasonNames(t *testing.T) {
+	f := seedShow(t, "http://127.0.0.1:1/api", nil)
+	if err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE parts SET name = 'Rising' WHERE title_id = ? AND number = 1", f.titleID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	addLeftoverFile(t, f, "[Grp] Copper Valley Rising - E02 (1080p)")
+	if held, err := leftoverHeld(t, f); err != nil || len(held) != 1 || !held[f.items["S01E02"]] {
+		t.Fatalf("held %v %v", held, err)
 	}
 }

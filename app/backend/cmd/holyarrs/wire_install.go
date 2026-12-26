@@ -14,9 +14,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/backups"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/updates"
 )
 
@@ -57,7 +59,7 @@ func launchUpdate(c config) {
 
 // wireInstaller gives the update check its installer. stop ends serve; the
 // returned flag tells serve the stop is a version switch.
-func wireInstaller(c config, s *database.Store, uc *updates.Checker, stop func()) *atomic.Bool {
+func wireInstaller(c config, s *database.Store, uc *updates.Checker, bm *backups.Manager, stop func()) *atomic.Bool {
 	var switching atomic.Bool
 	uc.Installer = &updates.Installer{
 		ConfigDir: c.ConfigDir, Version: version,
@@ -68,9 +70,22 @@ func wireInstaller(c config, s *database.Store, uc *updates.Checker, stop func()
 			_, _, err := s.Snapshot(dir)
 			return err
 		},
+		BackupFor: func(main, events int) (*updates.Backup, error) {
+			b, err := bm.PreUpdateFor(main, events)
+			if b == nil || err != nil {
+				return nil, err
+			}
+			return &updates.Backup{Name: b.Name, To: b.ToVersion, At: b.CreatedAt}, nil
+		},
+		PutBack: bm.StageFor,
+		// Only an import that runs holds an update. One cut short that waits
+		// for its next try goes on after it, as after any restart.
 		Busy: func() string {
-			n, err := mediafiles.ImportsAtWork(context.Background(), s.Read())
-			if err != nil || n == 0 {
+			n, err := jobs.CountRunning(context.Background(), s.Read(), importer.KindImport)
+			if err != nil {
+				n = 0
+			}
+			if n += importer.ByHandRunning(); n == 0 {
 				return ""
 			}
 			return fmt.Sprintf("%d imports", n)
@@ -94,9 +109,9 @@ func switchVersion() {
 	}
 }
 
-// updateCheckCmd is the read-only dry run a new version passes before the
-// switch: it opens this config folder's databases read-only and refuses data
-// newer than it knows. No database yet passes.
+// updateCheckCmd is the read-only dry run a version passes before HolyArrs
+// switches to it, up or back: it opens this config folder's databases
+// read-only and refuses data newer than it knows. No database yet passes.
 func updateCheckCmd(args []string, errOut io.Writer) int {
 	fs := flag.NewFlagSet(updates.CheckCommand, flag.ContinueOnError)
 	fs.SetOutput(errOut)
@@ -125,8 +140,8 @@ func updateCheckCmd(args []string, errOut io.Writer) int {
 			return 1
 		}
 		if have > x.know {
-			fmt.Fprintf(errOut, "%s holds data newer than this version knows (%d > %d)\n", x.name, have, x.know)
-			return 3
+			fmt.Fprintln(errOut, updates.TooNewLine(x.name, have, x.know))
+			return updates.ExitDataTooNew
 		}
 	}
 	return 0
@@ -137,16 +152,18 @@ func markReady(ctx context.Context, addr string) {
 	if updateRun == nil {
 		return
 	}
-	updateRun.Ready(updates.HealthyAfter, func() bool {
-		if ctx.Err() != nil {
-			return false
-		}
-		c := http.Client{Timeout: 5 * time.Second}
-		resp, err := c.Get("http://" + addr + "/healthz")
-		if err != nil {
-			return false
-		}
-		resp.Body.Close()
-		return resp.StatusCode < 500
-	})
+	updateRun.Ready(updates.HealthyAfter, func() bool { return ctx.Err() == nil && answers(addr) })
+}
+
+// answers says the server on addr answers. It asks with a client of its own:
+// the shared one refuses an address that stands for every host, and may go
+// through the app proxy.
+func answers(addr string) bool {
+	c := http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
+	resp, err := c.Get(healthBase(addr) + "/healthz")
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode < 500
 }

@@ -31,6 +31,25 @@ func (r *run) movieRecord(t *TitlePlan, tmdb string) (metadata.Movie, error) {
 	return m, wrapTMDB(tmdb, err)
 }
 
+// movieIDNow is the TMDB id a movie with files is adopted under, "" when it is
+// gone. Adopt reports a movie it cannot find as text, so a merged or removed
+// movie is told apart here, as for one with no files: found by its IMDb id, or
+// left behind. Another answer (the server being away) is left to Adopt, which
+// may wait and retry.
+func (r *run) movieIDNow(t *TitlePlan, tmdb string) string {
+	if r.m.Library.Metadata == nil {
+		return tmdb
+	}
+	m, err := r.movieRecord(t, tmdb)
+	if errors.Is(err, metadata.ErrNotFound) {
+		return ""
+	}
+	if err == nil && m.IDs["tmdb"] != "" {
+		return m.IDs["tmdb"]
+	}
+	return tmdb
+}
+
 func wrapTMDB(tmdb string, err error) error {
 	if err == nil {
 		return nil

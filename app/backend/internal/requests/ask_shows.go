@@ -122,8 +122,11 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 	if futureOnly {
 		want, eps = []int{}, []domain.AskEpisodes{}
 	}
-	if q, err = s.animeLine(ctx, domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}, q); err != nil {
-		return Result{}, err
+	title := domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}
+	if !p.switched {
+		if q, err = s.animeLine(ctx, title, q); err != nil {
+			return Result{}, err
+		}
 	}
 	fourK = q.ID == QualityFourK
 	open, err := openShowAsks(ctx, db, sh.IDs, q)
@@ -165,7 +168,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			return Result{}, err
 		}
 		if keep && policy == "all" && (choice.String == library.SeasonsFuture || choice.String == library.SeasonsAll) {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok {
 				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
 			}
 			return Result{}, &InLibraryError{TitleID: tid, Show: true}
@@ -182,7 +185,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			return Result{}, err
 		}
 		if len(missing) == 0 && len(missingEps) == 0 {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok {
 				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
 			}
 			ready, err := showReady(ctx, db, tid, vid, want, eps, s.now())
@@ -198,7 +201,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 		if on, err := mediaservers.OwnedOn(ctx, db, "show", sh.IDs); err != nil {
 			return Result{}, err
 		} else if len(on) > 0 {
-			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, title, q); ok {
 				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
 			}
 			return Result{}, &InLibraryError{TitleID: tid, Ready: true, Show: true, Server: on[0]}
@@ -304,13 +307,10 @@ func covers(have, want []int) bool {
 	return true
 }
 
-// widen joins two season lists; either being the whole show gives the
-// whole show.
+// widen joins two season lists. An empty one adds nothing here: it is the
+// whole show only on an ask with no episodes, which widenParts checks.
 func widen(a, b []int) []int {
-	if len(a) == 0 || len(b) == 0 {
-		return []int{}
-	}
-	out := slices.Clone(a)
+	out := append([]int{}, a...)
 	for _, n := range b {
 		if !slices.Contains(out, n) {
 			out = append(out, n)
@@ -614,9 +614,12 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 // readyShows finds approved show asks whose asked-for seasons are all in
 // the Library (every aired episode has a file).
 func (s *Service) readyShows(ctx context.Context) ([]domain.Ask, error) {
-	as, err := database.Select[domain.Ask](ctx, s.Store.Read(), "asks", "kind = 'show' AND state = 'approved' AND title_id IS NOT NULL ORDER BY id")
+	as, err := database.Select[domain.Ask](ctx, s.Store.Read(), "asks", readyShowsSQL)
 	if err != nil {
 		return nil, err
+	}
+	if len(as) == 0 {
+		return nil, nil
 	}
 	var out []domain.Ask
 	own, err := ownCopyLines(ctx, s.Store.Read(), "show")
@@ -624,9 +627,6 @@ func (s *Service) readyShows(ctx context.Context) ([]domain.Ask, error) {
 		return nil, err
 	}
 	for _, a := range as {
-		if a.FutureOnly {
-			continue // keeps up with what airs; there is no "all in" moment
-		}
 		vid, err := copyFor(ctx, s.Store.Read(), *a.TitleID, askTarget(a), own)
 		if err != nil {
 			return nil, err

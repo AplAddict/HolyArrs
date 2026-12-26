@@ -32,7 +32,7 @@ func TestTurnedDownSurvivesRewrittenName(t *testing.T) {
 			rel.InfoHash = c.hash
 		}
 		set := setFor(t, rel, nil)
-		set.TurnedDown = c.list
+		set.TurnedDown = TurnedDownKeys(c.list)
 		if got := slices.Contains(codes(Judge(rel, set, rules), "fail"), "hard.turned_down"); got != c.refused {
 			t.Errorf("%q against %v: refused=%v, want %v", c.name, c.list, got, c.refused)
 		}

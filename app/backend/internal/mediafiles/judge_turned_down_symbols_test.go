@@ -18,7 +18,7 @@ func TestTurnedDownKeepsMeaningfulSymbols(t *testing.T) {
 		{"Movie.2021.TS", "Movie.2021"},
 		{"Movie.2021", "Movie.2021.TS"},
 	} {
-		if turnedDownBefore([]string{c.blocked}, c.other, "") {
+		if (ReleaseFacts{Name: c.other}).TurnedDownIn(TurnedDownKeys([]string{c.blocked})) {
 			t.Errorf("%q counted as the same release as turned-down %q", c.other, c.blocked)
 		}
 	}
@@ -32,8 +32,27 @@ func TestTurnedDownIgnoresSeparatorsCaseAndExtension(t *testing.T) {
 		{"Movie.2021.2160p.WEB-DL.H265-GRP.torrent", "Movie.2021.2160p.WEB-DL.H265-GRP.NZB"},
 		{"Movie.2021.TS", "movie 2021 ts"},
 	} {
-		if !turnedDownBefore([]string{c.blocked}, c.other, "") {
+		if !(ReleaseFacts{Name: c.other}).TurnedDownIn(TurnedDownKeys([]string{c.blocked})) {
 			t.Errorf("%q not counted as the same release as turned-down %q", c.other, c.blocked)
+		}
+	}
+}
+
+// A failed download counts for its own protocol only, however the other one
+// writes the name.
+func TestTurnedDownFailedCountsForItsProtocol(t *testing.T) {
+	list := TurnedDownKeys([]string{FailedOn("usenet", "Movie.2021.1080p.WEB-DL.H265-GRP")})
+	for _, c := range []struct {
+		name, protocol string
+		want           bool
+	}{
+		{"Movie.2021.1080p.WEB-DL.H265-GRP", "usenet", true},
+		{"movie 2021 1080p web-dl h265-grp", "usenet", true},
+		{"Movie.2021.1080p.WEB-DL.H265-GRP", "torrent", false},
+		{"movie 2021 1080p web-dl h265-grp", "torrent", false},
+	} {
+		if got := (ReleaseFacts{Name: c.name, Protocol: c.protocol}).TurnedDownIn(list); got != c.want {
+			t.Errorf("%s %q: %v, want %v", c.protocol, c.name, got, c.want)
 		}
 	}
 }

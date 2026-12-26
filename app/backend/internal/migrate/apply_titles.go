@@ -258,19 +258,10 @@ func (r *run) title(it Item) (string, string) {
 			if t.FourK != nil {
 				c.File = mainCopyFile(lib, t)
 			}
-			// Adopt reports a movie it cannot find as text, so a merged or
-			// removed movie is told apart here, as for one with no files:
-			// found by its IMDb id, or left behind. Another answer (the
-			// server being away) is left to Adopt, which may wait and retry.
-			if r.m.Library.Metadata != nil {
-				m, e := r.movieRecord(t, tmdbHere)
-				if errors.Is(e, metadata.ErrNotFound) {
-					return r.goneMovie(it, t)
-				}
-				if e == nil && m.IDs["tmdb"] != "" {
-					c.TMDB, tmdbHere = m.IDs["tmdb"], m.IDs["tmdb"]
-				}
+			if tmdbHere = r.movieIDNow(t, tmdbHere); tmdbHere == "" {
+				return r.goneMovie(it, t)
 			}
+			c.TMDB = tmdbHere
 		}
 		c.NoSecondCopy = t.FourK != nil
 		err = r.withShowIDs(t, func(sid, o string) error {
