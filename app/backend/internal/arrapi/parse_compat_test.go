@@ -2,11 +2,10 @@ package arrapi
 
 import "testing"
 
-// Found by asking live Sonarr 4 and Radarr 5 and this app for the same 170
-// real names (/tmp/l1/compare.py): where a Library holds several shows of
-// one name, Sonarr answers the oldest; a release named "X AKA Y 1999" is
-// X; a name with no source is read as HDTV; and a bracket hash is the
-// release hash.
+// Found by asking live Sonarr 4 and Radarr 5 and this app for the same
+// real names: a Library can hold several shows of one name; a release named
+// "X AKA Y 1999" is X; a name with no source is read as HDTV; and a bracket
+// hash is the release hash.
 func newOnePieceRig(t *testing.T) *parseRig {
 	h := newHookRig(t)
 	r := &parseRig{hookRig: h, titles: map[string]int64{}}
@@ -15,7 +14,7 @@ func newOnePieceRig(t *testing.T) *parseRig {
 	return r
 }
 
-func TestParseSeveralShowsOfOneNameAnswerTheOldest(t *testing.T) {
+func TestParseSeveralShowsOfOneName(t *testing.T) {
 	r := newOnePieceRig(t)
 	for _, c := range []struct {
 		name string

@@ -448,6 +448,7 @@ GET /qualitydefinition/{id} auth=unlisted scope=admin assurance=false part=-
 GET /qualityprofile auth=unlisted scope=admin assurance=false part=-
 GET /qualityprofile/schema auth=unlisted scope=admin assurance=false part=-
 GET /qualityprofile/{id} auth=unlisted scope=admin assurance=false part=-
+GET /parse auth=unlisted scope=admin assurance=false part=-
 GET /queue auth=unlisted scope=admin assurance=false part=-
 GET /queue/details auth=unlisted scope=admin assurance=false part=-
 GET /queue/status auth=unlisted scope=admin assurance=false part=-
