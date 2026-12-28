@@ -33,13 +33,13 @@ func TestMatchEpisodesNeverHoldsAnEpisodeTwice(t *testing.T) {
 		want []int64
 	}{
 		{"The.Office.S04E14E15.1080p.WEB-DL-GRP", []EpisodeRef{
-			{ItemID: 14, Season: 4, Episode: 14, Aliases: []EpisodeAlias{{Season: 4, Episode: 15}}},
+			{ItemID: 14, Season: 4, Episode: 14, Alias: EpisodeAlias{Season: 4, Episode: 14, Through: 15}},
 			{ItemID: 15, Season: 4, Episode: 15},
 		}, []int64{14, 15}},
 		// TVDB counts a two-parter twice, TMDB once.
 		{"Show.S01E09E10.1080p.WEB-DL-GRP", []EpisodeRef{
 			{ItemID: 8, Season: 1, Episode: 8},
-			{ItemID: 9, Season: 1, Episode: 9, Aliases: []EpisodeAlias{{Season: 1, Episode: 10}}},
+			{ItemID: 9, Season: 1, Episode: 9, Alias: EpisodeAlias{Season: 1, Episode: 9, Through: 10}},
 		}, []int64{9}},
 	} {
 		got, why := MatchEpisodes(parseShow(c.name), "aired", c.eps)
@@ -61,7 +61,7 @@ func TestMatchEpisodesNeverHoldsAnEpisodeTwice(t *testing.T) {
 // An episode's own number beats another episode's alias, in either list
 // order; an alias names an episode only when no number does.
 func TestMatchEpisodesOwnNumberBeatsAlias(t *testing.T) {
-	carrier := EpisodeRef{ItemID: 24, Season: 1, Episode: 24, Aliases: []EpisodeAlias{{Season: 2, Episode: 1}}}
+	carrier := EpisodeRef{ItemID: 24, Season: 1, Episode: 24, Alias: EpisodeAlias{Season: 2, Episode: 1}}
 	owner := EpisodeRef{ItemID: 21, Season: 2, Episode: 1}
 	for name, eps := range map[string][]EpisodeRef{"alias first": {carrier, owner}, "owner first": {owner, carrier}} {
 		got, _ := MatchEpisodes(parseShow("Show.S02E01.1080p.WEB-DL-GRP"), "aired", eps)
@@ -69,7 +69,7 @@ func TestMatchEpisodesOwnNumberBeatsAlias(t *testing.T) {
 			t.Errorf("%s: S02E01 attached to %+v, want item 21 whose own number it is", name, got)
 		}
 	}
-	got, why := MatchEpisodes(parseShow("Show.S08E21.1080p.WEB-DL-GRP"), "aired", []EpisodeRef{owner, {ItemID: 7, Season: 0, Episode: 19, Aliases: []EpisodeAlias{{Season: 8, Episode: 21}}}})
+	got, why := MatchEpisodes(parseShow("Show.S08E21.1080p.WEB-DL-GRP"), "aired", []EpisodeRef{owner, {ItemID: 7, Season: 0, Episode: 19, Alias: EpisodeAlias{Season: 8, Episode: 21}}})
 	if why != "" || len(got) != 1 || got[0].ItemID != 7 {
 		t.Fatalf("an alias alone must name its episode: %+v %q", got, why)
 	}
@@ -78,7 +78,7 @@ func TestMatchEpisodesOwnNumberBeatsAlias(t *testing.T) {
 // An episode found by an alias number is found by its number, not by its
 // name.
 func TestByNameFalseForAliasMatch(t *testing.T) {
-	e := EpisodeRef{ItemID: 14, Season: 4, Episode: 14, Aliases: []EpisodeAlias{{Season: 4, Episode: 15}}}
+	e := EpisodeRef{ItemID: 14, Season: 0, Episode: 19, Alias: EpisodeAlias{Season: 4, Episode: 15}}
 	p := parseShow("The.Office.S04E15.Money.1080p.WEB-DL-GRP")
 	got, _ := MatchEpisodes(p, "aired", []EpisodeRef{e})
 	if len(got) != 1 {
@@ -94,7 +94,7 @@ func TestByNameFalseForAliasMatch(t *testing.T) {
 func TestMatchRunCountsAliasesAsEpisodesTheShowHas(t *testing.T) {
 	eps := []EpisodeRef{
 		{ItemID: 8, Season: 1, Episode: 8},
-		{ItemID: 9, Season: 1, Episode: 9, Aliases: []EpisodeAlias{{Season: 1, Episode: 10}}},
+		{ItemID: 9, Season: 1, Episode: 9, Alias: EpisodeAlias{Season: 1, Episode: 9, Through: 10}},
 	}
 	got, past, why := MatchRun(parseShow("Show.S01E09E10.1080p.WEB-DL-GRP"), "aired", eps)
 	if why != "" || len(got) != 1 || got[0].ItemID != 9 || past != "" {
@@ -105,9 +105,67 @@ func TestMatchRunCountsAliasesAsEpisodesTheShowHas(t *testing.T) {
 	// holds a later number.
 	eps = []EpisodeRef{
 		{ItemID: 8, Season: 1, Episode: 8},
-		{ItemID: 9, Season: 1, Episode: 9, Aliases: []EpisodeAlias{{Season: 1, Episode: 11}}},
+		{ItemID: 9, Season: 1, Episode: 9, Alias: EpisodeAlias{Season: 1, Episode: 11}},
 	}
 	if got, past, why := MatchRun(parseShow("Show.S01E09E10.1080p.WEB-DL-GRP"), "aired", eps); why == "" {
 		t.Fatalf("E10 is not past the end when an alias holds E11: got=%+v past=%q", got, past)
+	}
+}
+
+// Half of an episode the other app lists in parts is not the episode: only a
+// release that names every part is, whichever numbers the parts have.
+func TestMatchEpisodesHalfIsNotTheEpisode(t *testing.T) {
+	eps := []EpisodeRef{
+		{ItemID: 13, Season: 4, Episode: 13},
+		{ItemID: 14, Season: 4, Episode: 14, Alias: EpisodeAlias{Season: 4, Episode: 14, Through: 15}},
+		// Neither part has the episode's own number.
+		{ItemID: 24, Season: 7, Episode: 24, Alias: EpisodeAlias{Season: 7, Episode: 25, Through: 26}},
+		{ItemID: 30, Season: 8, Episode: 1, Alias: EpisodeAlias{Season: 8, Episode: 2, Through: 4}},
+	}
+	for name, want := range map[string]int64{
+		"Show.S04E14.1080p.WEB-DL-GRP":       14,
+		"Show.S04E15.1080p.WEB-DL-GRP":       0,
+		"Show.S04E14E15.1080p.WEB-DL-GRP":    14,
+		"Show.S04E15E16.1080p.WEB-DL-GRP":    0,
+		"Show.S07E25.1080p.WEB-DL-GRP":       0,
+		"Show.S07E26.1080p.WEB-DL-GRP":       0,
+		"Show.S07E25E26.1080p.WEB-DL-GRP":    24,
+		"Show.S08E02E03.1080p.WEB-DL-GRP":    0,
+		"Show.S08E02E03E04.1080p.WEB-DL-GRP": 30,
+		"Show.S04E13E14E15.1080p.WEB-DL-GRP": 13,
+	} {
+		p := parseShow(name)
+		got, _, why := MatchRun(p, "aired", eps)
+		if want == 0 && (len(got) > 0 || why == "") {
+			t.Errorf("%s: held %+v, want nothing", name, got)
+		}
+		if want != 0 && (why != "" || len(got) == 0 || got[0].ItemID != want) {
+			t.Errorf("%s: got %+v %q, want item %d", name, got, why, want)
+		}
+	}
+}
+
+// An episode with no alias never matches by one: the empty alias is no S00E00.
+func TestMatchEpisodesNoAliasNamesNothing(t *testing.T) {
+	if got, why := MatchEpisodes(parseShow("Show.S00E00.1080p.WEB-DL-GRP"), "aired", []EpisodeRef{{ItemID: 1, Season: 1, Episode: 1}}); why == "" {
+		t.Fatalf("S00E00 matched %+v", got)
+	}
+}
+
+// The episode's name in a file does not make half of it the whole: the number
+// says which part it is. A name still finds the episode when its number says
+// nothing, and beside the episode's own number.
+func TestMatchEpisodesNamedHalf(t *testing.T) {
+	eps := []EpisodeRef{{ItemID: 14, Season: 4, Episode: 14, Name: "Goodbye Toby", Alias: EpisodeAlias{Season: 4, Episode: 18, Through: 19}}}
+	for name, want := range map[string]int{
+		"The.Office.S04E18.Goodbye.Toby.Part.1.1080p.WEB-DL-GRP": 0,
+		"The.Office.S04E19.Goodbye.Toby.Part.2.1080p.WEB-DL-GRP": 0,
+		"The.Office.S04E18E19.Goodbye.Toby.1080p.WEB-DL-GRP":     1,
+		"The.Office.S04E14.Goodbye.Toby.1080p.WEB-DL-GRP":        1,
+		"The.Office.S04E25.Goodbye.Toby.1080p.WEB-DL-GRP":        1,
+	} {
+		if got, _, why := MatchRun(parseShow(name), "aired", eps); len(got) != want {
+			t.Errorf("%s: %+v %q, want %d", name, got, why, want)
+		}
 	}
 }

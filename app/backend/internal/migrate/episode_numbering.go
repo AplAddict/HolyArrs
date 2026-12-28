@@ -8,8 +8,8 @@ import (
 // An older show app may number a show otherwise than the details source here
 // does: a double-length episode it lists as two, an episode it keeps in a
 // season the source has as a special. Its whole episode list is carried over
-// (season, number, id, air day, name) so each episode here can also answer to
-// the number the old app gave it (shows.PlanEpisodeAliases).
+// (season, number, air day, name) so each episode here can also answer to
+// the number the old app gave it (library.SetEpisodeAliases).
 
 const (
 	// maxNumberingPerShow is the most episodes kept for one show. A longer list
@@ -24,7 +24,7 @@ const (
 // fields the import reads; keepEpisode picks the ones it keeps files and
 // off episodes from.
 func keepEpisodeRow(m map[string]any) map[string]any {
-	return pick(m, []string{"episodefileid", "airdate", "seasonnumber", "episodenumber", "title", "monitored", "tvdbid"})
+	return pick(m, []string{"episodefileid", "airdate", "seasonnumber", "episodenumber", "title", "monitored"})
 }
 
 // numberingRows is a show's episode list as rows for the snapshot, or nil
@@ -41,7 +41,7 @@ func numberingRows(rows []map[string]any, title int64) []map[string]any {
 			continue
 		}
 		out = append(out, map[string]any{"titleid": title, "seasonnumber": e["seasonnumber"], "episodenumber": e["episodenumber"],
-			"tvdbid": e["tvdbid"], "airdate": day, "title": str(e["title"])})
+			"airdate": day, "title": str(e["title"])})
 	}
 	return out
 }
@@ -100,7 +100,7 @@ func numberingByTitle(rows []map[string]any) map[int64][]OldEpisode {
 			continue
 		}
 		out[id] = append(out[id], OldEpisode{Season: smallInt(num(m["seasonnumber"])), Number: smallInt(num(m["episodenumber"])),
-			AirDate: str(m["airdate"]), Title: str(m["title"]), TVDBID: num(m["tvdbid"])})
+			AirDate: str(m["airdate"]), Title: str(m["title"])})
 	}
 	return out
 }

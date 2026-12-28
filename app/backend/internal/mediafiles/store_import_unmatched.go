@@ -38,3 +38,22 @@ func UnmatchedWaiting(ctx context.Context, db *sql.DB, downloadIDs []int64) (map
 	}
 	return out, rows.Err()
 }
+
+// PlacedSources lists the files of a download that its imports placed.
+func PlacedSources(ctx context.Context, db *sql.DB, downloadID int64) ([]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT DISTINCT json_extract(r.value, '$.source_file') FROM imports i, json_each(i.result) r
+		WHERE i.download_id = ? AND json_extract(r.value, '$.outcome') = 'placed' AND json_extract(r.value, '$.source_file') IS NOT NULL`, downloadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var src string
+		if err := rows.Scan(&src); err != nil {
+			return nil, err
+		}
+		out = append(out, src)
+	}
+	return out, rows.Err()
+}

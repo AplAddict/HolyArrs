@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -25,10 +26,10 @@ func TestSameEpisodeIgnoresPartMarks(t *testing.T) {
 		{oldHalf("2007-10-11", "Launch Party (2)", 4, 6), 1},
 		{oldHalf("2007-10-11", "Launch Party, Part Two", 4, 6), 1},
 		{oldHalf("2007-10-18", "Money", 4, 7), 2},
-		{oldHalf("2007-10-18", "Money (2)", 4, 8), 2},
+		{oldHalf("2007-10-18", "Money (2)", 4, 8), 0},        // here it is part 1
 		{oldHalf("2007-10-18", "Launch Party (1)", 4, 5), 0}, // another day
 	} {
-		if got := sameEpisode(c.old, idx, map[string]int{}); got != c.want {
+		if got, _ := sameEpisode(c.old, idx, map[string]int{}); got != c.want {
 			t.Errorf("%q on %s: got %d, want %d", c.old.Title, c.old.AirDate, got, c.want)
 		}
 	}
@@ -134,5 +135,70 @@ func TestPlanOldEpisodesDoubleLengthAndSpecial(t *testing.T) {
 	// Placed, planning again leaves them.
 	if want, free := planOldEpisodes(files, old, eps, map[int64][]int64{1: {1}, 2: {2}}, false); len(want) != 0 || len(free) != 0 {
 		t.Errorf("again: want %v, free %v", want, free)
+	}
+}
+
+// Two parts of one day that are two episodes on both sides stay apart: the
+// name with its part number comes first. A part whose other half alone is
+// here is not that half.
+func TestSameEpisodePartsKeptApart(t *testing.T) {
+	both := indexEpisodes([]mediafiles.Item{hereEp(1, "2020-05-01", "Finale (1)"), hereEp(2, "2020-05-01", "Finale (2)")})
+	other := indexEpisodes([]mediafiles.Item{hereEp(1, "2020-05-01", "Finale, Part One"), hereEp(2, "2020-05-01", "Finale, Part Two")})
+	first := indexEpisodes([]mediafiles.Item{hereEp(1, "2020-05-01", "Finale (1)")})
+	second := indexEpisodes([]mediafiles.Item{hereEp(2, "2020-05-01", "Finale (2)")})
+	unnamed := indexEpisodes([]mediafiles.Item{numbered(1, 1, 1, "2020-05-01", "Pilot"), numbered(2, 1, 2, "2020-05-01", "Episode 2")})
+	heist := indexEpisodes([]mediafiles.Item{numbered(1, 1, 1, "2020-05-01", "Episode 1"), numbered(2, 1, 2, "2020-05-01", "Heist")})
+	words := indexEpisodes([]mediafiles.Item{hereEp(1, "2020-05-01", "Counter"), hereEp(2, "2020-05-01", "Ram")})
+	for _, c := range []struct {
+		eps   episodeIndex
+		title string
+		want  int64
+	}{
+		{both, "Finale (1)", 1}, {both, "Finale (2)", 2}, {both, "Finale", 0},
+		{other, "Finale (1)", 1}, {other, "Finale (2)", 2},
+		{first, "Finale (2)", 0}, {first, "Finale", 1}, {second, "Finale", 0},
+		{unnamed, "Pilot (1)", 1}, {unnamed, "Pilot (2)", 2}, {heist, "Heist (1)", 1}, {heist, "Heist (2)", 2},
+		{words, "Counterpart 2", 0}, {words, "Rampart One", 0},
+	} {
+		// The old app numbers the parts S01E01 and S01E02.
+		number := max(1, releasename.FormOf(c.title).Part)
+		if got, _ := sameEpisode(oldHalf("2020-05-01", c.title, 1, number), c.eps, map[string]int{}); got != c.want {
+			t.Errorf("%q: got %d, want %d", c.title, got, c.want)
+		}
+	}
+}
+
+// A file with only the second half is not the episode and waits, also when
+// the first half is not there; one with both halves, or the first, takes it.
+func TestPlanOldEpisodesLoneHalf(t *testing.T) {
+	eps := []mediafiles.Item{hereEp(1, "2007-10-11", "Launch Party")}
+	one, two := oldHalf("2007-10-11", "Launch Party (1)", 4, 5), oldHalf("2007-10-11", "Launch Party (2)", 4, 6)
+	for name, c := range map[string]struct {
+		holds  []OldEpisode
+		placed bool
+	}{"second": {[]OldEpisode{two}, false}, "first": {[]OldEpisode{one}, true}, "both": {[]OldEpisode{one, two}, true}} {
+		want, free := planOldEpisodes([]mediafiles.File{{ID: 1, RelativePath: "s/lp.mkv"}}, map[string][]OldEpisode{"lp.mkv": c.holds}, eps, nil, false)
+		if len(want) == 1 != c.placed || len(free) != 0 {
+			t.Errorf("%s half: want %+v, free %v", name, want, free)
+		}
+	}
+}
+
+// A double file on two episodes stays on both when the source here names the
+// second one otherwise, or not yet: its number and day say it is an episode of
+// its own.
+func TestPlanOldEpisodesDoubleFileKeepsBothEpisodes(t *testing.T) {
+	unnamed := numbered(2, 1, 2, "2020-05-01", "")
+	unnamed.Name = nil
+	for name, second := range map[string]mediafiles.Item{"another name": numbered(2, 1, 2, "2020-05-01", "Shine"), "no name": unnamed} {
+		eps := []mediafiles.Item{numbered(1, 1, 1, "2020-05-01", "Rise"), second}
+		old := map[string][]OldEpisode{"r.mkv": {oldHalf("2020-05-01", "Rise (1)", 1, 1), oldHalf("2020-05-01", "Rise (2)", 1, 2)}}
+		for _, fresh := range []bool{true, false} {
+			at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			files := []mediafiles.File{{ID: 1, RelativePath: "s/r.mkv", Origin: "adopted", CreatedAt: at, UpdatedAt: at}}
+			if want, free := planOldEpisodes(files, old, eps, map[int64][]int64{1: {1, 2}}, fresh); len(want) != 0 || len(free) != 0 {
+				t.Errorf("%s, fresh %v: want %+v, free %v", name, fresh, want, free)
+			}
+		}
 	}
 }

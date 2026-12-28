@@ -12,8 +12,8 @@ import (
 // with no episode never turns down the whole show.
 func TestMatchNamedSlots(t *testing.T) {
 	all := []mediafiles.NumberedSlot{{ID: 1, Season: 1, Episode: 1, Absolute: 1, AirDate: "2024-01-04"}, {ID: 2, Season: 1, Episode: 2, Absolute: 2, AirDate: "2024-01-05"},
-		{ID: 3, Season: 2, Episode: 1, Absolute: 3}, {ID: 4, Season: 2, Episode: 2}, {ID: 5, Season: 0, Episode: 19, Aliases: []mediafiles.EpisodeAlias{{Season: 8, Episode: 21, TVDBID: 67890}}},
-		{ID: 6, Season: 4, Episode: 14, Aliases: []mediafiles.EpisodeAlias{{Season: 4, Episode: 15, TVDBID: 12345}}}}
+		{ID: 3, Season: 2, Episode: 1, Absolute: 3}, {ID: 4, Season: 2, Episode: 2}, {ID: 5, Season: 0, Episode: 19, Alias: mediafiles.EpisodeAlias{Season: 8, Episode: 21}},
+		{ID: 6, Season: 4, Episode: 14, Alias: mediafiles.EpisodeAlias{Season: 4, Episode: 14, Through: 15}}}
 	for _, c := range []struct {
 		name  string
 		exact []EpisodeNumber

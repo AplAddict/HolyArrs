@@ -34,8 +34,7 @@
         "episodes_off": [
           {
             "season": 7,
-            "episode": 7,
-            "tvdb_id": 7
+            "episode": 7
           }
         ],
         "numbering": [
@@ -43,8 +42,7 @@
             "season": 7,
             "number": 7,
             "air_date": "s",
-            "title": "s",
-            "tvdb_id": 7
+            "title": "s"
           }
         ],
         "music_albums": [
@@ -70,8 +68,7 @@
                 "season": 7,
                 "number": 7,
                 "air_date": "s",
-                "title": "s",
-                "tvdb_id": 7
+                "title": "s"
               }
             ]
           }
@@ -464,8 +461,7 @@
         "episodes": [
           {
             "season": 7,
-            "episode": 7,
-            "tvdb_id": 7
+            "episode": 7
           }
         ]
       }

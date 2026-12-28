@@ -41,7 +41,7 @@ func TestMoveAgainPlacesFilesAndWritesAliases(t *testing.T) {
 	// By number, the second half sits on "Next" and "Next" has no file.
 	onNext := `SELECT count(*) FROM slots s JOIN items i ON i.id = s.item_id JOIN files f ON f.id = s.file_id WHERE json_extract(i.numbers, '$.episode') = 3 AND f.relative_path LIKE '%Goodbye Toby 2%'`
 	if l.count(t, onNext) != 1 {
-		t.Skip("adopting no longer puts the second half on the next episode: nothing to correct")
+		t.Fatal("adopting no longer puts the second half on the next episode: nothing to correct")
 	}
 
 	old := []OldEpisode{
@@ -83,10 +83,10 @@ func TestMoveAgainPlacesFilesAndWritesAliases(t *testing.T) {
 	}
 	// "Next" is the old app's S01E04; its own S01E03 here stays Next's, so
 	// the second half's S01E03 is left out as a name for "Goodbye Toby".
-	if n := l.count(t, `SELECT count(*) FROM items WHERE kind = 'episode' AND json_extract(numbers, '$.episode') = 3 AND json_extract(numbers, '$.aliases[0].episode') = 4`); n != 1 {
-		t.Errorf("S01E04 is not an alias of Next")
+	if n := l.count(t, `SELECT count(*) FROM items WHERE kind = 'episode' AND json_extract(numbers, '$.episode') = 3 AND json_extract(numbers, '$.alias.episode') = 4`); n != 1 {
+		t.Errorf("S01E04 is not the alias of Next")
 	}
-	if n := l.count(t, `SELECT count(*) FROM items WHERE kind = 'episode' AND json_extract(numbers, '$.aliases') IS NOT NULL`); n != 1 {
+	if n := l.count(t, `SELECT count(*) FROM items WHERE kind = 'episode' AND json_extract(numbers, '$.alias') IS NOT NULL`); n != 1 {
 		t.Errorf("%d episodes have aliases, want 1", n)
 	}
 	if n := l.count(t, `SELECT count(*) FROM files WHERE relative_path LIKE '%Goodbye Toby 2%' AND leftover_reason IS NOT NULL`); n != 1 {
@@ -99,7 +99,7 @@ func TestMoveAgainPlacesFilesAndWritesAliases(t *testing.T) {
 	if strings.Contains(third.Detail, "placed") || strings.Contains(third.Detail, "wait in Leftovers") {
 		t.Errorf("third %+v", third)
 	}
-	if n := l.count(t, `SELECT count(*) FROM items WHERE kind = 'episode' AND json_extract(numbers, '$.aliases') IS NOT NULL`); n != 1 {
+	if n := l.count(t, `SELECT count(*) FROM items WHERE kind = 'episode' AND json_extract(numbers, '$.alias') IS NOT NULL`); n != 1 {
 		t.Errorf("after a third move %d episodes have aliases, want 1", n)
 	}
 	for name, want := range map[string]string{"Pilot": "1 Pilot", "Goodbye Toby 1": "2 Goodbye Toby", "Goodbye Toby 2": "", "Next": "3 Next"} {

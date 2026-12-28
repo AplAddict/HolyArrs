@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
-
-	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
 
 // placeByOldEpisodes ties a show's files by the old app's episode list: it
@@ -48,7 +46,7 @@ func (r *run) aliasNote(id int64, t *TitlePlan) string {
 	if t.Kind != "show" || len(t.numbering) == 0 || r.dry {
 		return ""
 	}
-	rep, err := shows.New(r.m.Library).SetEpisodeAliases(r.ctx, id, t.numbering, r.by)
+	rep, err := r.m.Library.SetEpisodeAliases(r.ctx, id, t.numbering, r.by)
 	if err != nil {
 		slog.Warn("import: the old app's episode numbers were not kept", "title", id, "error", err)
 		return ""

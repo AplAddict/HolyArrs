@@ -62,14 +62,16 @@ func (r arrReader) fileQualitiesAPI(ctx context.Context, c *apiClient, out *arrR
 			}
 			// The episode list is read once here: a show whose seasons differ
 			// places a file only where its episode's day and name agree.
-			epRows, _ := c.getList(ctx, r.apiBase()+"/episode", q, keepEpisodeRow)
+			epRows, epErr := c.getList(ctx, r.apiBase()+"/episode", q, keepEpisodeRow)
 			var eps []any
 			for _, e := range epRows {
 				if keepEpisode(e) != nil {
 					eps = append(eps, e)
 				}
 			}
-			numbering.add(numberingRows(epRows, id))
+			if epErr == nil { // half a list would clear the numbers an earlier move kept
+				numbering.add(numberingRows(epRows, id))
+			}
 			byFile := oldEpisodesByFile(eps)
 			off = append(off, episodesOffRows(eps, id)...)
 			for _, f := range got {
