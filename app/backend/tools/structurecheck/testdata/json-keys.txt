@@ -968,6 +968,7 @@ guess
 guid
 h
 hand_search
+hands_main_to
 hands_off
 hardware
 hasFile

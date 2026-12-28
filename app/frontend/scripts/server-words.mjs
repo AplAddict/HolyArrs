@@ -119,7 +119,7 @@ const handLines = { 'Because you have {name}': 'suggest',
 	// downloads grab_turned_down.go: a Slot's reason kept in a const.
 	'the Release was turned down before it was sent': 'downloads',
 	// library versions.go: sent as err.Error(), so the scan cannot see them.
-	"this Version's file is on disk again; rescan the title first": 'library', 'the Library folder of this Version cannot be read or is empty; check that its drive is connected': 'library',
+	'this Version still has files; remove them first': 'library', "this Version's file is on disk again; rescan the title first": 'library', 'the Library folder of this Version cannot be read or is empty; check that its drive is connected': 'library',
 	// library library.go: errAdoptMoved, kept in a var.
 	'this file moved since the scan; scan again to see where it is now': 'library',
 	// library tidy.go: why Undo last tidy leaves a file where it is, kept in consts.

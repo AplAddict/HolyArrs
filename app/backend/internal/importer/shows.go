@@ -399,7 +399,7 @@ func PlanEpisodes(cands []Candidate, t ShowTarget) []mediafiles.PlanStep {
 				break
 			}
 			if len(want) == 0 {
-				s.Method, s.Why = "skip", []string{labels(eps) + " is not filled by this download; left alone"}
+				s.Method, s.Why = "skip", []string{labels(eps) + notFilledWhy}
 				// Our number and the older app's may mean two episodes, so a
 				// file beside one placed by the other number may be the only
 				// copy: a person decides, unless this very file was placed.
